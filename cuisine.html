@@ -265,7 +265,7 @@ function render(){
   renderFilters();renderTodo();
   const prep=orders.filter(o=>o.status==='prep'&&has(o,filter)).sort((a,b)=>a.t-b.t);
   const ready=orders.filter(o=>o.status==='ready').sort((a,b)=>a.n-b.n);
-  $('#ready').innerHTML=ready.length?`<span class="rlabel">Prêtes</span>`+ready.map(o=>`<button class="rcard" data-r="${o.id}"><small>${o.pager?'Bipeur '+esc(o.pager):'À appeler'}</small><b>${pad(o.n)}</b><span>Toucher pour rouvrir</span></button>`).join(''):'';
+  $('#ready').innerHTML=ready.length?`<span class="rlabel">Prêtes</span>`+ready.map(o=>`<button class="rcard" data-r="${o.id}"><small>${o.pager?'Bipeur '+esc(o.pager):'À appeler'}</small><b>${pad(o.n)}</b><span>Toucher pour retirer</span></button>`).join(''):'';
   $('#grid').innerHTML=prep.map(o=>{
     const last=(o.addT||[]).length?Math.max(o.t,...o.addT.map(a=>a.t)):o.t;
     const age=Math.floor((Date.now()-last)/60000),isAdd=o.doneB>=0;
@@ -310,7 +310,9 @@ function showUndo(o,prev){
 function reopen(o){
   $('#layer').innerHTML=`<div class="sheet-bg" id="bg"></div><div class="sheet" role="dialog" aria-modal="true">
     <h2>Commande ${pad(o.n)}</h2><p style="margin:0;color:var(--muted)">${o.status==='ready'?'Marquée prête':'Remise au client'} à ${hm(o.statusAt)}. Remettre en préparation si elle a été validée par erreur.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="mini" id="close">Fermer</button><button class="mini primary" id="back">Remettre en préparation</button></div></div>`;
+    ${o.status==='ready'?'<button class="mini primary" id="gone" style="width:100%;padding:16px;font-size:18px">Remise au client · retirer de l’écran</button>':''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="mini" id="close">Fermer</button><button class="mini${o.status==='ready'?'':' primary'}" id="back">Remettre en préparation</button></div></div>`;
+  if($('#gone'))$('#gone').onclick=async()=>{$('#layer').innerHTML='';try{await setStatus(o,'done')}catch(e){}};
   $('#bg').onclick=$('#close').onclick=()=>{$('#layer').innerHTML=''};
   $('#back').onclick=async()=>{$('#layer').innerHTML='';try{await setStatus(o,'prep',o.doneB>=o.batches?(o.batches>0?o.batches-1:-1):o.doneB)}catch(e){}};
 }

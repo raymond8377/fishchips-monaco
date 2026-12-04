@@ -519,7 +519,7 @@ function renderCatalog(){
       (PHOTO[m.id]?`<button class="item ph" style="--c:${GROUPC[m.g]}" data-id="${m.id}"><span class="pic" style="background-image:url(${PHOTO[m.id]})"></span><span class="badge">${ico(m.ic)}</span><span class="txt"><b>${esc(m.name)}</b><span>${esc(m.sub)}</span><div class="price num">${tilePrice(m)}</div></span></button>`
       :`<button class="item" style="--c:${GROUPC[m.g]}" data-id="${m.id}">${ico(m.ic)}<b>${esc(m.name)}</b><span>${esc(m.sub)}</span><div class="price num">${tilePrice(m)}</div></button>`)).join('')}</div></div>`}).join('');
 }
-$('#catalog').onclick=e=>{const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);
+$('#catalog').onclick=e=>{if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);
   if(m.deposit)return addLine(m,{},1);
   if(m.v||m.spicy||m.cheddar||m.cup||m.mix)return openItem(m);
   if(price(m.id)==null)return toast('Prix à définir dans Bilan › Tarifs');
@@ -593,8 +593,9 @@ function renderCart(){
 }
 const ST={prep:'En cours',ready:'Prête',done:'Remise'};
 function renderObar(){
-  const list=S.orders.filter(o=>o.n&&o.status!=='cancel').slice().reverse().slice(0,40);
-  $('#obar').innerHTML=list.length?`<span class="lbl">Commandes</span>`+list.map(o=>`<button class="onum ${o.status}" data-on="${o.id}"><b>${pad(o.n)}</b><small>${ST[o.status]}</small></button>`).join(''):'';
+  const list=S.orders.filter(o=>o.n&&o.status!=='cancel'&&!o.hidden).slice().reverse().slice(0,40);
+  const nDone=list.filter(o=>o.status==='done').length;
+  $('#obar').innerHTML=list.length?`<span class="lbl">Commandes</span>`+(nDone?`<button class="onum" data-clear style="color:#c62828"><b>✕</b><small>Effacer remises</small></button>`:'')+list.map(o=>`<button class="onum ${o.status}" data-on="${o.id}"><b>${pad(o.n)}</b><small>${ST[o.status]}</small></button>`).join(''):'';
 }
 function openOrder(id){
   const o=S.orders.find(x=>x.id===id);if(!o)return;
@@ -602,12 +603,14 @@ function openOrder(id){
       <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px"><span class="state ${o.status==='ready'?'ready':''}">${ST[o.status]}</span>${o.pager?`<span class="pager">Bipeur ${esc(o.pager)}</span>`:''}</div></div>
     <div class="detail-acts"><button class="btn btn-primary" data-add>Ajouter des produits</button>
       ${o.status==='ready'?'<button class="btn btn-ok" data-given>Remise au client</button>':''}
+      ${o.status==='done'?'<button class="btn btn-ghost" data-hide>✕ Retirer de la liste</button>':''}
       <button class="btn btn-ghost" data-print="${o.id}">🖨 Réimprimer le ticket</button>
       <button class="btn btn-ghost" data-del style="color:#c62828;border-color:#e9b4b0">🗑 Supprimer la commande</button>
       <button class="btn btn-ghost" data-x>Fermer</button></div></div>
     <div class="col">${clientTicket(o)}</div>`,
   e=>{const t=e.target.closest('button');if(!t)return;
     if('x' in t.dataset)closeSheet();
+    if('hide' in t.dataset){o.hidden=true;save();renderObar();closeSheet();toast(`Commande ${pad(o.n)} retirée de la liste`)}
     if('given' in t.dataset){o.status='done';push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();closeSheet();toast(`Commande ${pad(o.n)} remise`)}
     if('add' in t.dataset){addTo=o.id;cart=[];renderCart();closeSheet();toast(`Ajout à la commande ${pad(o.n)}`)}
     if('del' in t.dataset)confirmBox(`Supprimer la commande ${pad(o.n)} ?`,`Elle disparaît de l’écran cuisine et ${eur(oTotal(o))} sont retirés du chiffre du jour (elle reste notée « annulée » dans l’historique).${oTotal(o)>0?' Pensez à rembourser le client.':''}`,'Supprimer',()=>{o.status='cancel';push({t:'status',id:o.id,status:'cancel'});if(addTo===o.id)addTo=null;save();updateBadge();renderCart();renderObar();toast(`Commande ${pad(o.n)} supprimée`)})});
