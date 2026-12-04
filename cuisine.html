@@ -7,23 +7,23 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cuisine F&amp;C">
-<meta name="theme-color" content="#14090c">
+<meta name="theme-color" content="#5e0000">
 <meta name="robots" content="noindex, nofollow">
 <title>Écran cuisine</title>
 <style>
-/* Écran cuisine : fond sombre volontaire (moins d'éblouissement), grosses cartes lisibles de loin, une seule action par carte */
+/* Écran cuisine : aux couleurs du stand (bordeaux, crème, or) car il est visible des clients ; grosses cartes lisibles de loin, une seule action par carte */
 :root{
-  --bg:#120c0e; --surface:#1d1417; --surface-2:#271b1f; --line:#3a2a2f; --ink:#f4ecee; --muted:#b39fa5;
-  --accent:#c8486a; --accent-ink:#ffffff;
+  --bg:#7a0b12; --surface:#55060d; --surface-2:#680a13; --line:#9c4a3f; --ink:#f6e7d2; --muted:#dcb7a4; --gold:#c9a45a;
+  --accent:#c9a45a; --accent-ink:#2a0508;
   --fry:#f07a45; --salmon:#f283a6; --chips:#e8b92c; --bar:#5aa6dc;
-  --ok:#3fb374; --danger:#ef5a4b;
+  --ok:#3fb374; --danger:#ff7a6b;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Roboto,Arial,sans-serif;
   color-scheme:dark;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 var(--font);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(ellipse at 50% 30%,#9e0d0d 0%,#8b0000 45%,#5e0000 100%) fixed,var(--bg);color:var(--ink);font:16px/1.35 var(--font);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--chips);outline-offset:2px}
@@ -119,6 +119,10 @@ main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px
 .fb{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px 3px 6px;font-weight:900;font-size:.8em;letter-spacing:.03em}
 .fb svg{width:30px;height:30px}
 .fb.y{background:#1f6f43;color:#fff}.fb.n{background:#c62828;color:#fff}
+/* Habillage stand */
+header{border-bottom:1px solid var(--gold)}
+.brand{color:var(--ink);font-family:Georgia,"Times New Roman",serif;letter-spacing:.02em}
+.card{border-color:color-mix(in srgb,var(--gold) 55%,transparent);box-shadow:0 10px 26px rgba(0,0,0,.28)}
 </style>
 </head>
 <body>
