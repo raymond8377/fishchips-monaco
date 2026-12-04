@@ -379,6 +379,11 @@ main,.pos,.pos .catalog,.cart,.grid,.obar{min-width:0}
 @media (min-width:820px),(orientation:landscape) and (min-width:560px){.pos{grid-template-columns:minmax(0,1fr) minmax(260px,32%)}}
 .tabs{flex-wrap:nowrap}
 header .logo{min-width:0}
+.pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+.pgb{padding:14px 0;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-size:22px;font-weight:800;color:var(--ink)}
+.pgb.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pgb.busy{opacity:.3;text-decoration:line-through}
+.pgb.busy.on{opacity:1;text-decoration:none}
 </style>
 
 </head>
@@ -597,12 +602,14 @@ function openOrder(id){
     <div class="detail-acts"><button class="btn btn-primary" data-add>Ajouter des produits</button>
       ${o.status==='ready'?'<button class="btn btn-ok" data-given>Remise au client</button>':''}
       <button class="btn btn-ghost" data-print="${o.id}">🖨 Réimprimer le ticket</button>
+      <button class="btn btn-ghost" data-del style="color:#c62828;border-color:#e9b4b0">🗑 Supprimer la commande</button>
       <button class="btn btn-ghost" data-x>Fermer</button></div></div>
     <div class="col">${clientTicket(o)}</div>`,
   e=>{const t=e.target.closest('button');if(!t)return;
     if('x' in t.dataset)closeSheet();
     if('given' in t.dataset){o.status='done';push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();closeSheet();toast(`Commande ${pad(o.n)} remise`)}
-    if('add' in t.dataset){addTo=o.id;cart=[];renderCart();closeSheet();toast(`Ajout à la commande ${pad(o.n)}`)}});
+    if('add' in t.dataset){addTo=o.id;cart=[];renderCart();closeSheet();toast(`Ajout à la commande ${pad(o.n)}`)}
+    if('del' in t.dataset)confirmBox(`Supprimer la commande ${pad(o.n)} ?`,`Elle disparaît de l’écran cuisine et ${eur(oTotal(o))} sont retirés du chiffre du jour (elle reste notée « annulée » dans l’historique).${oTotal(o)>0?' Pensez à rembourser le client.':''}`,'Supprimer',()=>{o.status='cancel';push({t:'status',id:o.id,status:'cancel'});if(addTo===o.id)addTo=null;save();updateBadge();renderCart();renderObar();toast(`Commande ${pad(o.n)} supprimée`)})});
 }
 $('#canceladd').onclick=()=>{addTo=null;cart=[];renderCart()};
 $('#lines').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const l=cart[+b.dataset.i];l.q+= +b.dataset.d;if(l.q<=0)cart.splice(+b.dataset.i,1);renderCart()};
@@ -612,6 +619,7 @@ $('#closecart').onclick=()=>$('#cart').classList.remove('open');
 $('#pay').onclick=$('#mpay').onclick=()=>{if(cart.length)openPay()};
 
 /* ---------- Encaissement ---------- */
+function busyPagers(){return new Set(S.orders.filter(o=>(o.status==='prep'||o.status==='ready')&&o.pager).map(o=>String(o.pager)))}
 function openPay(){
   const total=cartTotal(),prep=cart.some(l=>M(l.id).poste);
   if(total<0||(!prep&&total===0)){
@@ -628,7 +636,7 @@ function openPay(){
     sheet(`<div class="col"><h3>Encaissement</h3>
       <div class="total-row"><span>À payer</span><strong class="num">${eur(total)}</strong></div>
       <div class="paygrid"><button class="paybtn" data-m="cb" aria-pressed="${mode==='cb'}">Carte</button><button class="paybtn" data-m="cash" aria-pressed="${mode==='cash'}">Espèces</button></div>
-      ${prep&&!addTo?`<div><div class="lbl">N° de bipeur (facultatif)</div><div class="pager-in" style="margin-top:6px"><input id="pager" inputmode="numeric" maxlength="4" placeholder="Ex. 12" value="${esc(pager)}" aria-label="Numéro du bipeur remis au client"></div></div>`:''}</div>
+      ${prep&&!addTo?`<div><div class="lbl">Bipeur remis au client (touchez le numéro)</div><div class="pgrid">${Array.from({length:20},(_,i)=>String(i+1)).map(n=>{const busy=busyPagers().has(n);return `<button type="button" class="pgb ${pager===n?'on':''} ${busy?'busy':''}" data-pg="${n}" ${busy?'title="Déjà donné"':''}>${n}</button>`}).join('')}</div></div>`:''}</div>
       <div class="col">${!mode?'<div class="empty" style="padding:14px 4px">Choisissez le moyen de paiement.</div>':mode==='cb'?'<div class="empty" style="padding:14px 4px">Passez la carte sur le TPE, puis validez.</div>':''}
       ${mode==='cash'?`<div class="lbl">Montant reçu</div><div class="cashq">${notes.map(v=>`<button data-g="${v}">${v===total?'Exact':eur(v)}</button>`).join('')}</div>
         <div class="cashin"><input id="given" inputmode="decimal" placeholder="Autre montant" value="${esc(given)}" aria-label="Montant reçu en euros"><span>€</span></div>
@@ -636,11 +644,12 @@ function openPay(){
       <div class="row2"><button class="btn btn-ghost" data-x>Retour</button>
         <button class="btn btn-ok" data-ok ${!mode||(mode==='cash'&&rest<0)?'disabled':''}>Valider la vente</button></div></div>`,
     e=>{const t=e.target.closest('button');if(!t)return;
-      if(t.dataset.m){mode=t.dataset.m;draw()}
+      if(t.dataset.pg){pager=pager===t.dataset.pg?'':t.dataset.pg;draw()}
+      else if(t.dataset.m){mode=t.dataset.m;draw()}
       else if(t.dataset.g){given=t.dataset.g;draw()}
       else if('x' in t.dataset)closeSheet();
       else if('ok' in t.dataset)finish(mode,mode==='cash'?(num(given)||total):total,pager.trim())});
-    const pg=$('#pager');if(pg)pg.oninput=()=>{pager=pg.value.replace(/[^0-9A-Za-z]/g,'')};
+
     const inp=$('#given');if(inp){inp.oninput=()=>{given=inp.value;const pos=inp.selectionStart;draw();const n=$('#given');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
   };
   draw();
