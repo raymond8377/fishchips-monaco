@@ -162,7 +162,7 @@ const MIXC={nug:'Nuggets / chunks de colin',aig:'Aiguillettes de colin',enc:'Enc
 const MENU={cab:{name:'Cabillaud',poste:'fry',v:FISHV},aig:{name:'Aiguillettes de colin',poste:'fry',v:FISHV},shk:{name:'Shunk de colin',poste:'fry',v:FISHV},
   enc:{name:'Encornets',poste:'fry'},sj:{name:'Saint-Jacques',poste:'fry'},mix:{name:'Mix Box',poste:'fry',v:MIXV,mix:true},
   sal:{name:'Saumon planche',poste:'salmon',v:SALV},pf:{name:'Petite frite',poste:'chips'},gf:{name:'Grande frite',poste:'chips'},
-  beer:{name:'Bière',poste:'bar'},eau:{name:'Eau',poste:'bar'},soda:{name:'Soda',poste:'bar'},ft:{name:'Fever-Tree',poste:'bar'}};
+  beer:{name:'Bière',poste:'bar',v:[{k:'p',label:'Petite'},{k:'g',label:'Grande'}]},eau:{name:'Eau',poste:'bar'},soda:{name:'Soda',poste:'bar'},ft:{name:'Fever-Tree',poste:'bar'}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=n=>String(n).padStart(3,'0');
@@ -239,8 +239,7 @@ function byPoste(o){
     else if(m.poste==='fry'){const fc=m.v&&v&&v.chips;push('fry',fc?`${pics(l.id,true)}${l.q}× Fish &amp; chips ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}${sp}`:`${pics(l.id,null)}${l.q}× ${esc(m.name)}${m.v?' <span class="fb n">SEUL</span>':''}${sp}`)}
     else if(m.poste==='salmon')push('salmon',`${pics('sal',v&&v.chips?true:null)}${l.q}× Saumon · ${esc(v?v.label:'')}`);
     else if(m.poste==='chips')push('chips',`${pics(l.id)}${l.q}× ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}`);
-    else push('bar',`${pics(l.id)}${l.q}× ${esc(m.name)}`);
-    
+    else push('bar',`${pics(l.id)}${l.q}× ${esc(m.name)}${v?' · '+esc(v.label):''}`);
   });
   return P;
 }
