@@ -672,10 +672,11 @@ function escposKitchen(o,batch){
   const W=42,B=[],T=s=>{for(const c of noAcc(s))B.push(c.charCodeAt(0))},C=(...a)=>B.push(...a),NL=()=>B.push(10);
   const t=batch?o.extra.find(x=>x.b===batch).t:o.t;
   C(27,64);C(27,97,1);C(27,69,1);T(batch?'TICKET CUISINE - AJOUT':'TICKET CUISINE');NL();C(27,69,0);
-  C(29,33,51);C(27,69,1);T(pad(o.n));NL();C(29,33,0);C(27,69,0);
-  if(o.pager){C(29,33,17);T('BIPEUR '+o.pager);NL();C(29,33,0)}
-  T(hm(t));NL();T('-'.repeat(W));NL();C(27,97,0);
-  kitchenPlain(o,batch).forEach(g=>{C(27,69,1);T('== '+g.name.toUpperCase()+' ==');NL();C(27,69,0);C(29,33,1);g.items.forEach(x=>{T(x);NL()});C(29,33,0);NL()});
+  C(29,33,68);C(27,69,1);T(pad(o.n));NL();C(29,33,0);C(27,69,0);
+  if(o.pager){C(29,33,34);C(27,69,1);T('BIPEUR '+o.pager);NL();C(29,33,0);C(27,69,0)}
+  C(29,33,1);T(hm(t));NL();C(29,33,0);T('-'.repeat(W));NL();C(27,97,0);
+  const wr=(x,w)=>{const out=[];let cur='';noAcc(x).split(' ').forEach(v=>{const tt=cur?cur+' '+v:v;if(tt.length>w&&cur){out.push(cur);cur=v}else cur=tt});out.push(cur);return out};
+  kitchenPlain(o,batch).forEach(g=>{C(27,69,1);C(29,33,1);T('== '+g.name.toUpperCase()+' ==');NL();C(29,33,17);g.items.forEach(x=>{wr(x,21).forEach(sx=>{T(sx);NL()})});C(29,33,0);C(27,69,0);NL()});
   NL();NL();NL();C(29,86,66,0);
   return B;
 }
@@ -758,11 +759,11 @@ function imgKitchen(o,batch){
   const ctr=(s,sz,b)=>{F(sz,b);c.textAlign='center';c.fillText(s,W/2,y);y+=sz*1.22};
   const wrap=(s,max)=>{const out=[];let cur='';s.split(' ').forEach(w=>{const tt=cur?cur+' '+w:w;if(c.measureText(tt).width>max&&cur){out.push(cur);cur=w}else cur=tt});out.push(cur);return out};
   const t=batch?o.extra.find(x=>x.b===batch).t:o.t;
-  ctr(batch?'TICKET CUISINE · AJOUT':'TICKET CUISINE',30,true);ctr(pad(o.n),120,true);
-  if(o.pager)ctr('BIPEUR '+o.pager,44,true);ctr(hm(t),26);
+  ctr(batch?'TICKET CUISINE · AJOUT':'TICKET CUISINE',32,true);ctr(pad(o.n),150,true);
+  if(o.pager)ctr('BIPEUR '+o.pager,60,true);ctr(hm(t),32);
   y+=6;c.lineWidth=3;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();y+=14;
-  kitchenPlain(o,batch).forEach(g=>{F(28,true);c.textAlign='left';c.fillText(g.name.toUpperCase(),P,y);y+=36;
-    g.items.forEach(x=>{F(34,true);wrap(x,W-2*P).forEach(sx=>{c.fillText(sx,P,y);y+=42})});y+=12});
+  kitchenPlain(o,batch).forEach(g=>{F(32,true);c.textAlign='left';c.fillText(g.name.toUpperCase(),P,y);y+=42;
+    g.items.forEach(x=>{F(46,true);wrap(x,W-2*P).forEach(sx=>{c.fillText(sx,P,y);y+=56})});y+=16});
   y+=10;c.setLineDash([10,8]);c.lineWidth=2;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();c.setLineDash([]);
   F(20);c.textAlign='center';c.fillText('✂  couper ici',W/2,y+6);y+=40;
   const out=document.createElement('canvas');out.width=W;out.height=Math.ceil(y);out.getContext('2d').drawImage(cv,0,0);return out;
@@ -1039,7 +1040,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderCatalog();renderCart();updateBadge();syncUI();flush();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-04b';
+const APP_V='2026-12-04c';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
