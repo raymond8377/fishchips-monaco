@@ -240,7 +240,7 @@ function byPoste(o){
     const push=(k,html)=>P[k].push(`<div class="${served?'served':''}">${isAdd&&!served?'<span class="addtag">AJOUT</span>':''}${html}</div>`);
     const sp=l.spicy?' <span class="hot">SPICY</span>':'';
     if(m.mix)push('fry',`${pics('mix',v?!!v.chips:null)}${l.q}× Mix Box${v?(v.chips?' + frites':' <span class="fb n">SANS FRITE</span>'):''}${sp}<small>${(l.mix||[]).map(k=>esc(MIXC[k]||k)).join(' · ')}</small>`);
-    else if(m.poste==='fry'){const fc=m.v&&v&&v.chips;push('fry',fc?`${pics(l.id,true)}${l.q}× Fish &amp; chips ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}${sp}`:`${pics(l.id,null)}${l.q}× ${esc(m.name)}${m.v?' <span class="fb n">SEUL</span>':''}${sp}`)}
+    else if(m.poste==='fry'){const fc=m.v&&v&&v.chips;push('fry',fc?`${pics(l.id,true)}${l.q}× Fish &amp; chips ${esc(m.name)} <span class="fb y">COMPLET</span>${l.cheddar?' + CHEDDAR':''}${sp}`:`${pics(l.id,null)}${l.q}× ${m.v?'Fish &amp; chips ':''}${esc(m.name)}${m.v?' <span class="fb n">SEUL</span>':''}${sp}`)}
     else if(m.poste==='salmon')push('salmon',`${pics('sal',v&&v.chips?true:null)}${l.q}× Saumon · ${esc(v?v.label:'')}`);
     else if(m.poste==='chips')push('chips',`${pics(l.id)}${l.q}× ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}`);
     else push('bar',`${pics(l.id)}${l.q}× ${esc(m.name)}${v?' · '+esc(v.label):''}`);
@@ -344,7 +344,7 @@ document.addEventListener('click',wake,{passive:true});
 start();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-04a';
+const APP_V='2026-12-04d';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});

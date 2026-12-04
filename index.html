@@ -836,11 +836,10 @@ function byPoste(o,batch){
     const tag=x=>`<span class="${served?'served':''}">${isAdd&&!served?'<span class="addtag">AJOUT</span>':''}${x}</span>`;
     const push=(k,x)=>P[k].push(tag(x));
     if(m.mix)push('fry',`${l.q}× MIX BOX${v&&!v.chips?' (sans frites)':''}${sp}<br><small>${(l.mix||[]).map(k=>esc(MIXC.find(c=>c.k===k).label)).join(' · ')}</small>`);
-    else if(m.poste==='fry')push('fry',`${l.q}× ${esc(m.name)}${l.variant==='seul'?' (seul)':''}${sp}`);
+    else if(m.poste==='fry'){const fc=m.v&&v&&v.chips;push('fry',m.v?`${l.q}× Fish &amp; chips ${esc(m.name)} ${fc?'COMPLET':'SEUL'}${fc&&l.cheddar?' + CHEDDAR':''}${sp}`:`${l.q}× ${esc(m.name)}${sp}`)}
     else if(m.poste==='salmon')push('salmon',`${l.q}× Saumon — ${esc(v?v.label:'')}`);
     else if(m.poste==='chips')push('chips',`${l.q}× ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}`);
     else push('bar',`${l.q}× ${esc(m.name)}${v?' · '+esc(v.label):''}`);
-    if(v&&v.chips)push('chips',`${l.q}× Frite ${m.mix?'Mix Box':m.poste==='salmon'?'saumon':'formule'}${l.cheddar?' + CHEDDAR':''}${m.mix||m.poste==='salmon'?'':` <small style="opacity:.7">(${esc(m.name)})</small>`}`);
   });
   return P;
 }
@@ -1040,7 +1039,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderCatalog();renderCart();updateBadge();syncUI();flush();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-04c';
+const APP_V='2026-12-04d';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
