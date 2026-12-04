@@ -198,7 +198,7 @@ function carteHTML(){
     c('c-mix.jpg','Mix Box',fs('mix'),fsub('mix')),
     c('c-sal.jpg','Saumon planche',has('sal.pain')&&has('sal.bqf')?`${pr('sal.pain')}<em>/</em>${pr('sal.bqf')}`:(pr('sal.pain')||pr('sal.bqf')),has('sal.pain')&&has('sal.bqf')?'en pain / barquette + frites':''),
     c('c-frites.webp','Frites maison',has('pf')?`${pr('pf')}<em>/</em>${pr('gf')}`:pr('gf'),`petite / grande · cheddar +${eur(+P.cheddar)}`),
-    c('c-soda.jpg','Boissons',`${pr('eau')}<em>–</em>${pr('soda')}`,has('beer.p')||has('beer.g')?`bière ${[has('beer.p')&&eur(+P['beer.p']),has('beer.g')&&eur(+P['beer.g'])].filter(Boolean).join(' / ')} + ${eur(+P.cup)} consigne`:'')
+    c('c-soda.jpg','Boissons',`${pr('eau')}<em>–</em>${pr('soda')}`,has('beer.p')||has('beer.g')?`bière Eco Cup ${[has('beer.p')&&eur(+P['beer.p']+(+P.cup||0)),has('beer.g')&&eur(+P['beer.g']+(+P.cup||0))].filter(Boolean).join(' / ')}`:'')
   ].filter(Boolean).join('');
   return `<div class="carte2"><div class="ch"><img src="${A}logo-clair.png" alt=""><div><b>La carte</b><span>Formule = poisson + grande frite · 🌶️ spicy +${eur(+P.spicy)}</span></div></div><div class="cg">${items}</div></div>`}
 function build(){
@@ -216,8 +216,8 @@ function build(){
     ${has('eau')?`<div class="li"><span class="n">Eau plate / gazeuse<small>Still or sparkling water</small></span>${tk('eau')}</div>`:''}
     ${has('soda')?`<div class="li"><span class="n">Soda<small>Coca-Cola, Orangina, Ice Tea…</small></span>${tk('soda')}</div>`:''}
     ${has('ft')?`<div class="li"><span class="n">Fever-Tree<small>British tonic &amp; ginger</small></span>${tk('ft')}</div>`:''}
-    ${has('beer.p')?`<div class="li"><span class="n">Petite bière en Eco Cup<small>+ ${eur(+P.cup)} de consigne, rendus au retour du verre</small></span>${tk('beer.p')}</div>`:''}
-    ${has('beer.g')?`<div class="li"><span class="n">Grande bière en Eco Cup<small>+ ${eur(+P.cup)} de consigne, rendus au retour du verre</small></span>${tk('beer.g')}</div>`:''}</div></div>`});
+    ${has('beer.p')?`<div class="li"><span class="n">Petite bière en Eco Cup<small>dont ${eur(+P.cup)} de consigne, rendus au retour du verre</small></span><div class="tk"><b>${eur(+P['beer.p']+(+P.cup||0))}</b></div></div>`:''}
+    ${has('beer.g')?`<div class="li"><span class="n">Grande bière en Eco Cup<small>dont ${eur(+P.cup)} de consigne, rendus au retour du verre</small></span><div class="tk"><b>${eur(+P['beer.g']+(+P.cup||0))}</b></div></div>`:''}</div></div>`});
   S.push({h:carteHTML()});
   return S.filter(x=>x.h);
 }

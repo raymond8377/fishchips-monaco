@@ -443,7 +443,7 @@ const MENU=[
  {g:'Saumon',id:'sal',ic:'salmon',name:'Saumon planche',sub:'Cuit au feu de bois',poste:'salmon',v:SALV},
  {g:'Frites',id:'pf',ic:'friesS',name:'Petite frite',sub:'Frites maison',poste:'chips',cheddar:true},
  {g:'Frites',id:'gf',ic:'friesL',name:'Grande frite',sub:'Frites maison',poste:'chips',cheddar:true},
- {g:'Boissons',id:'beer',ic:'beer',name:'Bière',sub:'En Eco Cup, + consigne',poste:'bar',cup:true,v:BEERV},
+ {g:'Boissons',id:'beer',ic:'beer',name:'Bière',sub:'En Eco Cup, consigne incluse',poste:'bar',cup:true,v:BEERV},
  {g:'Boissons',id:'eau',ic:'water',name:'Eau',sub:'50 cl',poste:'bar'},
  {g:'Boissons',id:'soda',ic:'can',name:'Soda',sub:'Canette',poste:'bar'},
  {g:'Boissons',id:'ft',ic:'tonic',name:'Fever-Tree',sub:'Bouteille',poste:'bar'},
@@ -507,7 +507,7 @@ function tilePrice(m){
   const tbd='<em class="tbd">Prix à définir</em>';
   if(m.deposit)return `${eur(-price('cup'))} <em>rendus au client</em>`;
   if(m.v){const all=m.v.map(v=>price(pkey(m.id,v.k))),ps=all.filter(p=>p!=null);if(!ps.length)return tbd;if(ps.length<all.length)return `<em>dès</em> ${eur(Math.min(...ps))}`;
-    if(ps.length===2)return `${eur(ps[0])} <em>${m.v[0].label.toLowerCase()} · ${eur(ps[1])} ${m.v[1].label.toLowerCase()}${m.cup?` · + ${eur(price('cup'))} consigne`:''}</em>`;
+    if(ps.length===2){const c=m.cup?price('cup'):0;return `${eur(ps[0]+c)} <em>${m.v[0].label.toLowerCase()} · ${eur(ps[1]+c)} ${m.v[1].label.toLowerCase()}${m.cup?` · dont ${eur(c)} de consigne`:''}</em>`}
     return `<em>dès</em> ${eur(Math.min(...ps))}`}
   const p=price(m.id);if(p==null)return tbd;
   return m.cup?`${eur(p+price('cup'))} <em>dont ${eur(price('cup'))} de consigne</em>`:eur(p);
@@ -538,7 +538,7 @@ function openItem(m){
     const hasOpts=m.spicy||canCheddar()||m.cup;
     sheet(`<div class="col"><h3>${esc(m.name)}</h3><div class="sub">${esc(m.sub)}</div>
       ${m.v?`<div><div class="lbl">${m.id==='sal'?'Service':m.cup?'Taille':'Formule'}</div><div class="seg" style="margin-top:6px">${m.v.map(v=>{const p=price(pkey(m.id,v.k));
-        return `<button class="choice" data-v="${v.k}" aria-pressed="${st.variant===v.k}">${ico(v.ic)}<b>${esc(v.label)}</b><small>${esc(v.sub)}</small><span class="num">${p==null?'à définir':eur(p)}</span></button>`}).join('')}</div></div>`:''}
+        return `<button class="choice" data-v="${v.k}" aria-pressed="${st.variant===v.k}">${ico(v.ic)}<b>${esc(v.label)}</b><small>${esc(v.sub)}</small><span class="num">${p==null?'à définir':eur(p+(m.cup&&st.cup?price('cup'):0))}</span></button>`}).join('')}</div></div>`:''}
       ${m.mix?`<div><div class="lbl">Contenu de la box</div><div class="opts" style="margin-top:6px">${MIXC.map(c=>`<button class="opt" data-mx="${c.k}" aria-pressed="${st.mix.includes(c.k)}">${esc(c.label)}</button>`).join('')}</div></div>`:''}
       </div><div class="col">
       ${hasOpts?`<div><div class="lbl">${m.cup?'Eco Cup':'Suppléments'}</div><div class="opts" style="margin-top:6px">
