@@ -82,6 +82,8 @@ main{gap:8px;padding-top:8px}
 .tp{background:#f2c14e;color:#2a0712}.tb{background:#5aa6dc;color:#0b1d2b}.tot2 .tp span,.tot2 .tb span{color:inherit}
 .kind{border-radius:8px;padding:2px 10px;font-weight:900}
 .kp{background:#f2c14e;color:#2a0712}.kb{background:#5aa6dc;color:#0b1d2b}
+.rank{background:var(--ink);color:var(--bg);border-radius:8px;padding:2px 8px;font-weight:900;font-size:18px}
+.age{text-align:right;line-height:1.15}
 </style>
 </head>
 <body>
@@ -180,10 +182,10 @@ function render(){
   /* Total séparé sandwich / barquette pour tout voir d'un coup d'œil, sans descendre la liste */
   const cnt={pain:0,bq:0};list.forEach(o=>salLines(o).forEach(l=>{cnt[l.variant==='pain'?'pain':'bq']+=l.q}));
   $('#total').innerHTML=(cnt.pain||cnt.bq)?`<div class="total tot2"><div class="tp"><b>${cnt.pain}</b><span>🥪 Sandwich${cnt.pain>1?'s':''}</span></div><div class="tb"><b>${cnt.bq}</b><span>🍱 Barquette${cnt.bq>1?'s':''}</span></div></div>`:'';
-  $('#list').innerHTML=list.map(o=>{
+  $('#list').innerHTML=list.map((o,i)=>{
     const age=Math.floor((Date.now()-o.t)/60000),add=(o.salB??-1)>=0||o.doneB>=0;
     return `<article class="card ${fresh.has(o.id)?'fresh':''}">
-      <div class="top"><span class="n">${pad(o.n)}</span>${o.pager?`<span class="pager">Bip ${esc(o.pager)}</span>`:''}${add?'<span class="tag">AJOUT</span>':''}<span class="age ${age>=10?'late':''}">${hm(o.t)} · ${age} min</span></div>
+      <div class="top"><span class="rank">${i===0?'1er':(i+1)+'e'}</span><span class="n">${pad(o.n)}</span>${o.pager?`<span class="pager">Bip ${esc(o.pager)}</span>`:''}${add?'<span class="tag">AJOUT</span>':''}<span class="age ${age>=10?'late':''}">Caisse ${hm(o.t)}<br>il y a ${age} min</span></div>
       ${o.status!=='prep'?`<div class="fb n" style="font-size:15px;justify-content:center">⚠ Commande déjà ${o.status==='ready'?'marquée prête':'remise'} sans le saumon</div>`:''}
       <div class="sal">${salLines(o).map(l=>`<div><span class="kind ${l.variant==='pain'?'kp':'kb'}">${l.q}× ${l.variant==='pain'?'🥪 SANDWICH':'🍱 BARQUETTE'}</span> ${opts(l)}</div>`).join('')}</div>
       <button class="send" data-send="${o.id}">Prêt<br>envoyer</button></article>`}).join('');
@@ -222,7 +224,7 @@ document.addEventListener('click',()=>{wake();unlockAudio()},{passive:true});
 
 start();
 
-const APP_V='2026-12-06f';
+const APP_V='2026-12-06g';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setInterval(checkUpdate,120000);
