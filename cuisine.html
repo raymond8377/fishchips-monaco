@@ -118,6 +118,7 @@ main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px
 .pics svg{width:54px;height:54px;flex:none}
 .fb{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px 3px 6px;font-weight:900;font-size:.8em;letter-spacing:.03em}
 .fb svg{width:30px;height:30px}
+.fb.sc{background:#e0a100;color:#1a1a1a}
 .fb.y{background:#1f6f43;color:#fff}.fb.n{background:#c62828;color:#fff}
 /* Habillage stand */
 header{border-bottom:1px solid var(--gold)}
@@ -238,11 +239,11 @@ function byPoste(o){
   (o.lines||[]).forEach(l=>{const m=MENU[l.id];if(!m)return;const v=m.v&&m.v.find(x=>x.k===l.variant);
     const served=o.status==='prep'&&(l.b||0)<=o.doneB,isAdd=(l.b||0)>0;
     const push=(k,html)=>P[k].push(`<div class="${served?'served':''}">${isAdd&&!served?'<span class="addtag">AJOUT</span>':''}${html}</div>`);
-    const sp=(l.spicy?' <span class="hot">SPICY</span>':'')+(l.nosauce?' <span class="fb n">SANS SAUCE</span>':'');
+    const sp=(l.spicy?' <span class="hot">SPICY</span>':'')+(l.nosauce?` <span class="fb n">${m.poste==='salmon'?'SANS SAUCE':'SANS TARTARE'}</span>`:'')+((l.sauces&&l.sauces.length)?` <span class="fb sc">+ ${l.sauces.map(k=>({ketchup:'KETCHUP',mayo:'MAYO',moutarde:'MOUTARDE'}[k]||k)).join(' + ')}</span>`:'');
     if(m.mix)push('fry',`${pics('mix',v?!!v.chips:null)}${l.q}× Mix Box${v?(v.chips?' + frites':' <span class="fb n">SANS FRITE</span>'):''}${sp}<small>${(l.mix||[]).map(k=>esc(MIXC[k]||k)).join(' · ')}</small>`);
     else if(m.poste==='fry'){const fc=m.v&&v&&v.chips;push('fry',fc?`${pics(l.id,true)}${l.q}× Fish &amp; chips ${esc(m.name)} <span class="fb y">COMPLET</span>${l.cheddar?' + CHEDDAR':''}${sp}`:`${pics(l.id,null)}${l.q}× ${m.v?'Fish &amp; chips ':''}${esc(m.name)}${m.v?' <span class="fb n">SEUL</span>':''}${sp}`)}
-    else if(m.poste==='salmon')push('salmon',`${pics('sal',v&&v.chips?true:null)}${l.q}× Saumon · ${esc(v?v.label:'')}`);
-    else if(m.poste==='chips')push('chips',`${pics(l.id)}${l.q}× ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}`);
+    else if(m.poste==='salmon')push('salmon',`${pics('sal',v&&v.chips?true:null)}${l.q}× Saumon · ${esc(v?v.label:'')}${sp}`);
+    else if(m.poste==='chips')push('chips',`${pics(l.id)}${l.q}× ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}${sp}`);
     else push('bar',`${pics(l.id)}${l.q}× ${esc(m.name)}${v?' · '+esc(v.label):''}`);
   });
   return P;
