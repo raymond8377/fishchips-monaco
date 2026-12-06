@@ -139,9 +139,10 @@ $('#loginform').addEventListener('submit',async e=>{e.preventDefault();const v=$
 $('#go').onclick=()=>{unlockAudio();beep(1);$('#tapgate').hidden=true;$('#app').hidden=false;poll();setInterval(poll,3000);setInterval(render,30000);wake()};
 
 /* ---------- Ce qui concerne le saumon ---------- */
-const salLines=o=>(o.lines||[]).filter(l=>l.id==='sal'&&(l.b||0)>(o.salB??-1)&&(l.b||0)>o.doneB);
+/* Un saumon reste affiché tant qu'il n'a pas été envoyé ici, même si la commande a été validée ailleurs par erreur */
+const salLines=o=>(o.lines||[]).filter(l=>l.id==='sal'&&(l.b||0)>(o.salB??-1));
 const maxSalB=o=>Math.max(...salLines(o).map(l=>l.b||0));
-const pending=()=>orders.filter(o=>o.status==='prep'&&salLines(o).length).sort((a,b)=>a.t-b.t);
+const pending=()=>orders.filter(o=>o.status!=='cancel'&&salLines(o).length).sort((a,b)=>a.t-b.t);
 
 async function poll(){
   try{
@@ -167,12 +168,13 @@ function render(){
     const age=Math.floor((Date.now()-o.t)/60000),add=(o.salB??-1)>=0||o.doneB>=0;
     return `<article class="card ${fresh.has(o.id)?'fresh':''}">
       <div class="top"><span class="n">${pad(o.n)}</span>${o.pager?`<span class="pager">Bip ${esc(o.pager)}</span>`:''}${add?'<span class="tag">AJOUT</span>':''}<span class="age ${age>=10?'late':''}">${hm(o.t)} · ${age} min</span></div>
+      ${o.status!=='prep'?`<div class="fb n" style="font-size:15px;justify-content:center">⚠ Commande déjà ${o.status==='ready'?'marquée prête':'remise'} sans le saumon</div>`:''}
       <div class="sal">${salLines(o).map(l=>`<div>${SAL_SVG}${l.q}× ${SALK[l.variant]||'SAUMON'} ${opts(l)}</div>`).join('')}</div>
       <button class="send" data-send="${o.id}">Saumon prêt · envoyer</button></article>`}).join('');
   fresh.clear();
   $('#empty').hidden=list.length>0;
-  const sent=orders.filter(o=>o.status!=='done'&&(o.salB??-1)>=0&&!salLines(o).length&&o.salAt).sort((a,b)=>new Date(b.salAt)-new Date(a.salAt)).slice(0,6);
-  $('#sent').innerHTML=sent.length?'<h2>Envoyés</h2>'+sent.map(o=>`<div class="srow"><b>${pad(o.n)}</b><span>${hm(o.salAt)}${o.status==='ready'?' · commande terminée':' · en attente de retrait'}</span><button class="mini" data-back="${o.id}">Annuler</button></div>`).join(''):'';
+  const sent=orders.filter(o=>o.status!=='done'&&(o.salB??-1)>=0&&!salLines(o).length&&o.salAt).sort((a,b)=>new Date(b.salAt)-new Date(a.salAt)).slice(0,10);
+  $('#sent').innerHTML=sent.length?'<h2>Envoyés</h2>'+sent.map(o=>`<div class="srow"><b>${pad(o.n)}</b><span>${o.pager?'Bip '+esc(o.pager)+' · ':''}envoyé ${hm(o.salAt)}${o.status==='ready'?' · à biper':' · attend la cuisine'}</span><button class="mini" data-back="${o.id}">Annuler</button></div>`).join(''):'';
 }
 
 /* ---------- Actions ---------- */
@@ -204,7 +206,7 @@ document.addEventListener('click',()=>{wake();unlockAudio()},{passive:true});
 
 start();
 
-const APP_V='2026-12-06b';
+const APP_V='2026-12-06c';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setInterval(checkUpdate,120000);

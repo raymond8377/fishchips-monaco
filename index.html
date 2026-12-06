@@ -1045,6 +1045,7 @@ async function pull(){
     list.forEach(r=>{const o=S.orders.find(x=>x.id===r.id);if(!o||o.status==='cancel')return;
       const salB=r.salB??-1;
       if(o.status!==r.status||o.doneB!==r.doneB){if(r.status==='ready'&&o.status==='prep')bipAdd(o);
+        if(r.status==='prep'&&o.status==='ready'){for(let i=BIPQ.length-1;i>=0;i--)if(BIPQ[i].id===o.id)BIPQ.splice(i,1);bipSave();bipShow()}
         o.status=r.status;o.doneB=r.doneB;ch=true}
       /* Saumon envoyé par le poste saumon alors que la commande attend encore autre chose : prévenir qu'il faut aller le chercher */
       if(salB!==(o.salB??-1)){const was=o.salB??-1;o.salB=salB;ch=true;
@@ -1125,7 +1126,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderCatalog();renderCart();updateBadge();syncUI();flush();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-06c';
+const APP_V='2026-12-06d';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
