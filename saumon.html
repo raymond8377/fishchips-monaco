@@ -150,7 +150,8 @@ $('#go').onclick=()=>{unlockAudio();beep(1);$('#tapgate').hidden=true;$('#app').
 /* Un saumon reste affiché tant qu'il n'a pas été envoyé ici, même si la commande a été validée ailleurs par erreur */
 const salLines=o=>(o.lines||[]).filter(l=>l.id==='sal'&&(l.b||0)>(o.salB??-1));
 const maxSalB=o=>Math.max(...salLines(o).map(l=>l.b||0));
-const pending=()=>orders.filter(o=>o.status!=='cancel'&&salLines(o).length).sort((a,b)=>a.t-b.t);
+/* Commande remise au client : le saumon est parti avec, on ne l'affiche plus */
+const pending=()=>orders.filter(o=>o.status!=='cancel'&&o.status!=='done'&&salLines(o).length).sort((a,b)=>a.t-b.t);
 
 async function poll(){
   try{
@@ -214,7 +215,7 @@ document.addEventListener('click',()=>{wake();unlockAudio()},{passive:true});
 
 start();
 
-const APP_V='2026-12-06d';
+const APP_V='2026-12-06e';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setInterval(checkUpdate,120000);
