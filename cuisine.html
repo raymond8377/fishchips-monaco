@@ -234,16 +234,17 @@ const FRY_SVG=S(FRYG);
 const NOFRY_SVG=S('<g opacity=".5">'+FRYG+'</g><circle cx="24" cy="24" r="20" fill="none" stroke="#ff3b30" stroke-width="4.5"/><path d="M10 38L38 10" stroke="#ff3b30" stroke-width="4.5" stroke-linecap="round"/>');
 const FB=c=>c?`<span class="fb y">${FRY_SVG} + FRITE</span>`:`<span class="fb n">${NOFRY_SVG} SANS FRITE</span>`;
 const pics=(id,chips)=>`<span class="pics">${ICON[id]||''}${chips===true?FRY_SVG:chips===false?NOFRY_SVG:''}</span>`;
+const SALK={pain:'SANDWICH SAUMON',bqf:'SAUMON FRITES COMPLET',bq:'SAUMON SEUL'};
 const KNAME={cab:['FISH COMPLET','FISH'],shk:['NUGGETS COMPLET','NUGGETS'],aig:['AIGUILLETTES COMPLET','AIGUILLETTES SEUL'],mix:['MIX BOX COMPLET','MIX BOX SEUL']};
 function byPoste(o){
   const P={fry:[],salmon:[],chips:[],bar:[]};
   (o.lines||[]).forEach(l=>{const m=MENU[l.id];if(!m)return;const v=m.v&&m.v.find(x=>x.k===l.variant);
     const served=o.status==='prep'&&(l.b||0)<=o.doneB,isAdd=(l.b||0)>0;
     const push=(k,html)=>P[k].push(`<div class="${served?'served':''}">${isAdd&&!served?'<span class="addtag">AJOUT</span>':''}${html}</div>`);
-    const sp=(l.spicy?' <span class="hot">SPICY</span>':'')+(l.nosauce?` <span class="fb n">${m.poste==='salmon'?'SANS SAUCE':'SANS TARTARE'}</span>`:'')+(l.nocitron?' <span class="fb n">SANS CITRON</span>':'')+((l.sauces&&l.sauces.length)?` <span class="fb sc">+ ${l.sauces.map(k=>({ketchup:'KETCHUP',mayo:'MAYO',moutarde:'MOUTARDE'}[k]||k)).join(' + ')}</span>`:'');
+    const sp=(l.spicy?' <span class="hot">SPICY</span>':'')+(l.nosauce?` <span class="fb n">${m.poste==='salmon'?'SANS SAUCE':'SANS TARTARE'}</span>`:'')+(l.nocitron?' <span class="fb n">SANS CITRON</span>':'')+(l.nosalade?' <span class="fb n">SANS SALADE</span>':'')+(l.apart?' <span class="fb sc">SAUCE À PART</span>':'')+((l.sauces&&l.sauces.length)?` <span class="fb sc">+ ${l.sauces.map(k=>({ketchup:'KETCHUP',mayo:'MAYO',moutarde:'MOUTARDE'}[k]||k)).join(' + ')}</span>`:'');
     if(m.mix)push('fry',`${pics('mix',v?!!v.chips:null)}${l.q}× ${KNAME.mix[v&&!v.chips?1:0]}${sp}`);
     else if(m.poste==='fry'){const fc=m.v&&v&&v.chips;push('fry',`${pics(l.id,m.v?!!fc:null)}${l.q}× ${KNAME[l.id]?KNAME[l.id][fc?0:1]:esc(m.name.toUpperCase())}${fc&&l.cheddar?' + CHEDDAR':''}${sp}`)}
-    else if(m.poste==='salmon')push('salmon',`${pics('sal',v&&v.chips?true:null)}${l.q}× Saumon · ${esc(v?v.label:'')}${sp}`);
+    else if(m.poste==='salmon')push('salmon',`${pics('sal',v&&v.chips?true:null)}${l.q}× ${SALK[l.variant]||'SAUMON'}${sp}`);
     else if(m.poste==='chips')push('chips',`${pics(l.id)}${l.q}× ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}${sp}`);
     else push('bar',`${pics(l.id)}${l.q}× ${esc(m.name)}${v?' · '+esc(v.label):''}`);
   });
