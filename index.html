@@ -367,6 +367,15 @@ th{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}
 #bip .bl{font-size:15px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8c1d3a}
 #bip .bn{font-size:96px;line-height:1;font-weight:800;color:#4a1020;margin:10px 0 6px;font-variant-numeric:tabular-nums}
 #bip .bo{font-size:17px;color:#6e5a61;margin-bottom:20px}
+#bip .bbig{display:flex;justify-content:center;gap:28px;margin:8px 0 10px}
+#bip .bbig div{display:flex;flex-direction:column;align-items:center}
+#bip .bbig small{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#8c1d3a}
+#bip .bbig b{font-size:84px;line-height:1;font-weight:800;color:#4a1020;font-variant-numeric:tabular-nums}
+#bip .bbig div+div b{font-size:56px;color:#6e5a61;margin-top:14px}
+#bip .bitems{text-align:left;display:grid;gap:8px;margin:0 0 14px;max-height:38vh;overflow:auto}
+#bip .bp{border-left:5px solid var(--c);padding-left:10px}
+#bip .bp span{font-size:13px;font-weight:800;text-transform:uppercase;color:var(--c)}
+#bip .bp div{font-size:20px;font-weight:700;color:#24141a}
 #bip .bq{font-size:14px;color:#bf3b2f;font-weight:700;margin:-10px 0 16px}
 #bip button{width:100%;padding:20px;border-radius:12px;background:#2c8a57;color:#fff;font-size:22px;font-weight:800}
 @keyframes bipin{from{transform:scale(.85);opacity:0}}
@@ -1078,21 +1087,27 @@ function remindCheck(){
 setInterval(remindCheck,20000);setTimeout(remindCheck,3000);
 
 /* Alerte obligatoire à la caisse : commande prête → il faut valider */
-const BIPQ=[];let bipSnd;
-function bipAdd(o,sal){if(BIPQ.some(x=>x.id===o.id&&!!x.sal===!!sal))return;BIPQ.push({id:o.id,n:o.n,pager:o.pager,sal:!!sal});bipShow()}
+/* File des bips : gardée en mémoire même si la caisse se recharge, une alerte ne part que sur « Bipé » */
+const BIPQ=(()=>{try{return JSON.parse(localStorage.getItem('fc-bipq')||'[]')}catch(e){return []}})();let bipSnd;
+const bipSave=()=>{try{localStorage.setItem('fc-bipq',JSON.stringify(BIPQ))}catch(e){}};
+function bipAdd(o,sal){if(BIPQ.some(x=>x.id===o.id&&!!x.sal===!!sal))return;BIPQ.push({id:o.id,n:o.n,pager:o.pager,sal:!!sal});bipSave();bipShow()}
 function bipTone(){try{const C=window.AudioContext||window.webkitAudioContext;const a=bipSnd||(bipSnd=new C());
   [0,.25,.5].forEach(d=>{const g=a.createGain(),os=a.createOscillator();os.frequency.value=1046;g.gain.value=.25;os.connect(g);g.connect(a.destination);os.start(a.currentTime+d);os.stop(a.currentTime+d+.15)})}catch(e){}
   try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 let bipRep;
+function bipItems(b){const o=S.orders.find(x=>x.id===b.id);if(!o)return '';const P=byPoste(o,null);
+  return Object.keys(P).filter(k=>P[k].length).map(k=>`<div class="bp" style="--c:${POSTES[k].c}"><span>${POSTES[k].name}${b.sal?(k==='salmon'?' · ✓ prêt':' · en cuisine'):''}</span>${P[k].map(x=>`<div>${unhtml(x)}</div>`).join('')}</div>`).join('')}
 function bipShow(){const el=$('#bip');if(!BIPQ.length){el.hidden=true;el.innerHTML='';clearInterval(bipRep);bipRep=null;return}
   const b=BIPQ[0],more=BIPQ.length-1;
-  el.innerHTML=b.sal
-    ?`<div class="bc" style="border:6px solid #f283a6"><div class="bl" style="color:#c2185b">🐟 Saumon prêt · allez le chercher</div><div class="bn">${pad(b.n)}</div><div class="bo">${b.pager?'Bipeur '+esc(String(b.pager))+' · ':''}Ne bipez pas encore : le reste de la commande est en cuisine</div>${more?`<div class="bq">+ ${more} autre${more>1?'s':''} en attente</div>`:''}<button type="button" id="bipok">✓ Récupéré</button></div>`
-    :b.pager
-    ?`<div class="bc"><div class="bl">Commande ${pad(b.n)} prête · Bipez le</div><div class="bn">${esc(String(b.pager))}</div><div class="bo">Appuyez sur le bipeur puis validez</div>${more?`<div class="bq">+ ${more} autre${more>1?'s':''} en attente</div>`:''}<button type="button" id="bipok">✓ Bipé</button></div>`
-    :`<div class="bc"><div class="bl">Commande prête · Appelez le</div><div class="bn">${pad(b.n)}</div><div class="bo">Appelez le client puis validez</div>${more?`<div class="bq">+ ${more} autre${more>1?'s':''} en attente</div>`:''}<button type="button" id="bipok">✓ Appelé</button></div>`;
-  el.hidden=false;$('#bipok').onclick=()=>{BIPQ.shift();bipShow()};
+  const head=b.sal?'🐟 Saumon prêt · allez le chercher':b.pager?'Commande prête · bipez le client':'Commande prête · appelez le client';
+  el.innerHTML=`<div class="bc"${b.sal?' style="border:6px solid #f283a6"':''}><div class="bl"${b.sal?' style="color:#c2185b"':''}>${head}</div>
+    <div class="bbig">${b.pager?`<div><small>Bipeur</small><b>${esc(String(b.pager))}</b></div>`:''}<div><small>Commande</small><b>${pad(b.n)}</b></div></div>
+    <div class="bitems">${bipItems(b)}</div>
+    <div class="bo">${b.sal?'Ne bipez pas encore : le reste est en cuisine':b.pager?'Appuyez sur le bipeur puis validez':'Appelez le client puis validez'}</div>
+    ${more?`<div class="bq">+ ${more} autre${more>1?'s':''} en attente</div>`:''}<button type="button" id="bipok">${b.sal?'✓ Saumon récupéré':b.pager?'✓ Bipé':'✓ Appelé'}</button></div>`;
+  el.hidden=false;$('#bipok').onclick=()=>{BIPQ.shift();bipSave();bipShow()};
   bipTone();clearInterval(bipRep);bipRep=setInterval(bipTone,8000)}
+if(BIPQ.length)setTimeout(bipShow,600);
 
 /* ---------- Écran client (client.html) : panier et total en direct ---------- */
 let dispT=null,dispData={s:'idle'};
@@ -1110,7 +1125,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderCatalog();renderCart();updateBadge();syncUI();flush();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-06a';
+const APP_V='2026-12-06b';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
