@@ -1126,10 +1126,83 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderCatalog();renderCart();updateBadge();syncUI();flush();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-06d';
+const APP_V='2026-12-06e';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+</script>
+
+<script>window.FC_MSG={me:'caisse',pin:()=>localStorage.getItem('fc-caisse-pin')||'',presets:['✓ Bien reçu','Le client attend, ça arrive ?','Arrête les sandwichs','Plus de barquettes','Viens à la caisse']};</script>
+<!-- Messagerie poste saumon <-> caisse -->
+<style>
+#mbtn{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:55;background:#1f6f43;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:800 18px -apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;gap:6px;align-items:center}
+#mbtn b{background:#ff3b30;border-radius:999px;padding:0 8px;font-size:15px}
+#mpanel{position:fixed;inset:auto 0 0 0;z-index:70;background:#fff;color:#24141a;border-radius:18px 18px 0 0;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.4);font:16px/1.3 -apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;padding-bottom:env(safe-area-inset-bottom,0px)}
+#mpanel header{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid #eee;position:static;background:none}
+#mpanel header h3{margin:0;font-size:19px;flex:1}
+#mpanel header button{border:0;background:#eee;border-radius:8px;padding:8px 14px;font-weight:700;font-size:16px;color:#24141a}
+#mlist{overflow:auto;padding:10px 14px;display:grid;gap:6px;flex:1;min-height:80px}
+.mm{max-width:80%;padding:8px 12px;border-radius:14px;background:#f1e9ec;justify-self:start;font-size:17px}
+.mm.me{background:#1f6f43;color:#fff;justify-self:end}
+.mm small{display:block;font-size:12px;opacity:.7;font-weight:600}
+#mpre{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px}
+#mpre button{border:1px solid #d9c8ce;background:#faf5f7;border-radius:999px;padding:9px 13px;font-weight:700;font-size:15px;color:#24141a}
+#mform{display:flex;gap:8px;padding:8px 14px 12px}
+#mform input{flex:1;font-size:17px;padding:12px;border-radius:10px;border:1px solid #d9c8ce;color:#24141a;background:#fff}
+#mform button{border:0;background:#1f6f43;color:#fff;border-radius:10px;padding:0 18px;font-weight:800;font-size:17px}
+#malert{position:fixed;inset:0;z-index:80;background:rgba(10,30,18,.85);display:flex;align-items:center;justify-content:center;padding:20px}
+#malert .box{background:#fff;color:#24141a;border:6px solid #1f6f43;border-radius:18px;padding:22px;max-width:440px;width:100%;text-align:center;font-family:-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif}
+#malert small{font-weight:800;color:#1f6f43;text-transform:uppercase;letter-spacing:.06em;font-size:15px}
+#malert p{font-size:28px;font-weight:800;margin:12px 0 18px;line-height:1.2}
+#malert .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#malert button{border:0;border-radius:12px;padding:16px;font-weight:800;font-size:18px}
+#malert .ok{background:#1f6f43;color:#fff}#malert .rep{background:#eee;color:#24141a}
+</style>
+<button id="mbtn" type="button" hidden>💬 Message <b id="mcount" hidden>0</b></button>
+<div id="mbox"></div>
+<script>
+(function(){
+  const CFG=window.FC_MSG;if(!CFG)return;
+  const URL_='https://cytgdpeoxhxempnewrep.supabase.co/rest/v1/rpc/',KEY='sb_publishable_5nYZv-C8Bfc7AErue3h9-g_D8OUnOOW';
+  const NAMES={saumon:'Poste saumon',caisse:'Caisse',cuisine:'Cuisine'};
+  const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  let msgs=[],seen=+(localStorage.getItem('fc-msg-seen-'+CFG.me)||0),open=false,first=true,rep=null;
+  async function call(fn,args){const r=await fetch(URL_+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});const t=await r.text();if(!r.ok)throw new Error(t);return t?JSON.parse(t):null}
+  const pin=()=>CFG.pin();
+  function tone(){try{const C=window.AudioContext||window.webkitAudioContext;window.__fcMsgA=window.__fcMsgA||new C();const a=window.__fcMsgA;a.resume();
+    [0,.15,.3].forEach((d,i)=>{const g=a.createGain(),o=a.createOscillator();o.type='triangle';o.frequency.value=[660,880,1320][i];g.gain.setValueAtTime(.0001,a.currentTime+d);g.gain.exponentialRampToValueAtTime(.4,a.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d+.14);o.connect(g).connect(a.destination);o.start(a.currentTime+d);o.stop(a.currentTime+d+.15)})}catch(x){}}
+  function unread(){return msgs.filter(m=>m.from!==CFG.me&&m.id>seen)}
+  function badge(){const n=unread().length,c=document.getElementById('mcount');c.hidden=!n;c.textContent=n}
+  function markSeen(){if(msgs.length){seen=Math.max(seen,...msgs.map(m=>m.id));try{localStorage.setItem('fc-msg-seen-'+CFG.me,seen)}catch(x){}}badge()}
+  function alertNew(m){clearInterval(rep);
+    document.getElementById('mbox').innerHTML=`<div id="malert" role="alertdialog"><div class="box"><small>💬 Message de ${e(NAMES[m.from]||m.from)} · ${hm(m.at)}</small><p>${e(m.body)}</p><div class="row"><button class="rep" id="mrep">Répondre</button><button class="ok" id="mok">✓ Vu</button></div></div></div>`;
+    tone();rep=setInterval(tone,6000);
+    document.getElementById('mok').onclick=()=>{clearInterval(rep);document.getElementById('mbox').innerHTML='';markSeen()};
+    document.getElementById('mrep').onclick=()=>{clearInterval(rep);markSeen();showPanel()}}
+  function showPanel(){open=true;
+    document.getElementById('mbox').innerHTML=`<div id="mpanel" role="dialog"><header><h3>💬 ${e(CFG.me==='caisse'?'Poste saumon':'Caisse')}</h3><button id="mclose">Fermer</button></header>
+      <div id="mlist"></div><div id="mpre">${CFG.presets.map(p=>`<button data-p="${e(p)}">${e(p)}</button>`).join('')}</div>
+      <form id="mform"><input id="min" placeholder="Écrire un message…" autocomplete="off" maxlength="200"><button>Envoyer</button></form></div>`;
+    drawList();markSeen();
+    document.getElementById('mclose').onclick=()=>{open=false;document.getElementById('mbox').innerHTML=''};
+    document.getElementById('mpre').onclick=ev=>{const b=ev.target.closest('[data-p]');if(b)send(b.dataset.p)};
+    document.getElementById('mform').onsubmit=ev=>{ev.preventDefault();const i=document.getElementById('min');send(i.value);i.value=''}}
+  function drawList(){const l=document.getElementById('mlist');if(!l)return;
+    l.innerHTML=msgs.length?msgs.map(m=>`<div class="mm ${m.from===CFG.me?'me':''}"><small>${e(m.from===CFG.me?'Moi':NAMES[m.from]||m.from)} · ${hm(m.at)}</small>${e(m.body)}</div>`).join(''):'<div style="color:#888;text-align:center;padding:20px">Pas encore de message</div>';
+    l.scrollTop=l.scrollHeight}
+  async function send(t){t=String(t||'').trim();if(!t)return;
+    const tmp={id:0,at:new Date().toISOString(),from:CFG.me,body:t};msgs.push(tmp);drawList();
+    try{await call('fc_msg_send',{p_pin:pin(),p_from:CFG.me,p_body:t});poll()}catch(x){msgs=msgs.filter(m=>m!==tmp);drawList();alert('Message pas envoyé : vérifiez la connexion.')}}
+  async function poll(){if(!pin())return;try{const list=await call('fc_msg_list',{p_pin:pin()})||[];
+      const neu=list.filter(m=>m.from!==CFG.me&&m.id>seen&&!msgs.some(x=>x.id===m.id));msgs=list;
+      document.getElementById('mbtn').hidden=false;
+      if(first){first=false;if(!localStorage.getItem('fc-msg-seen-'+CFG.me))markSeen()}
+      else if(neu.length){if(open)markSeen();else alertNew(neu[neu.length-1])}
+      drawList();badge()}catch(x){}}
+  document.getElementById('mbtn').onclick=showPanel;
+  poll();setInterval(poll,3000);
+})();
 </script>
 
 </body>
