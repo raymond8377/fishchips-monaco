@@ -705,7 +705,7 @@ function escposKitchen(o,batch){
   const t=batch?o.extra.find(x=>x.b===batch).t:o.t;
   C(27,64);C(27,97,1);C(27,69,1);T(batch?'TICKET CUISINE - AJOUT':'TICKET CUISINE');NL();C(27,69,0);
   C(29,33,68);C(27,69,1);T(pad(o.n));NL();C(29,33,0);C(27,69,0);
-  if(o.pager){C(29,33,34);C(27,69,1);T('BIPEUR '+o.pager);NL();C(29,33,0);C(27,69,0)}
+  if(o.pager){C(27,69,1);C(29,33,17);T('BIPEUR');NL();C(29,66,1);C(29,33,68);T(' '+o.pager+' ');NL();C(29,66,0);C(29,33,0);C(27,69,0)}
   C(29,33,1);T(hm(t));NL();C(29,33,0);T('-'.repeat(W));NL();C(27,97,0);
   const wr=(x,w)=>{const out=[];let cur='';noAcc(x).split(' ').forEach(v=>{const tt=cur?cur+' '+v:v;if(tt.length>w&&cur){out.push(cur);cur=v}else cur=tt});out.push(cur);return out};
   kitchenPlain(o,batch).forEach(g=>{C(27,69,1);C(29,33,1);T('== '+g.name.toUpperCase()+' ==');NL();C(29,33,17);g.items.forEach(x=>{const nf=x.includes('{NOFRY}');wr(x.replace(' {NOFRY}','').replace('{NOFRY}',''),21).forEach(sx=>{T(sx);NL()});if(nf){C(29,33,0);B.push(...noFryRaster());NL();C(29,33,17)}});C(29,33,0);C(27,69,0);NL()});
@@ -722,7 +722,7 @@ function escposTicket(o,batch){
   C(27,64);C(27,97,1);C(27,69,1);C(29,33,17);T('FISH & CHIPS');NL();C(29,33,0);C(27,69,0);T('Monaco - Marche de Noel');NL();
   T(d.toLocaleDateString('fr-FR')+'  '+hm(o.t));NL();line();
   if(o.n){T(o.isAdd?'AJOUT A LA COMMANDE':'VOTRE COMMANDE');NL();C(29,33,51);C(27,69,1);T(pad(o.n));NL();C(29,33,0);C(27,69,0);
-    if(o.pager){C(29,33,17);T('BIPEUR '+o.pager);NL();C(29,33,0)}}
+    if(o.pager){C(27,69,1);C(29,66,1);C(29,33,34);T(' BIPEUR '+o.pager+' ');NL();C(29,33,0);C(29,66,0);C(27,69,0)}}
   else{T(o.total<0?'REMBOURSEMENT':'RECU');NL()}
   line();C(27,97,0);
   o.lines.forEach(l=>{row(`${l.q}x ${lineLabel(l)}`,peur(l.u*l.q));const op=lineOpts(l);if(op){T('   '+op);NL()}});
@@ -771,7 +771,7 @@ function imgTicket(o,batch){
   const d=new Date(o.t);
   ctr('FISH & CHIPS',40,true);ctr('Monaco · Marché de Noël',24);ctr(d.toLocaleDateString('fr-FR')+' · '+hm(o.t),24);hr();
   if(o.n){ctr(o.isAdd?'AJOUT À LA COMMANDE':'VOTRE COMMANDE',26);ctr(pad(o.n),130,true);
-    if(o.pager){y+=4;c.lineWidth=4;c.strokeRect(60,y-4,W-120,62);ctr('BIPEUR '+o.pager,48,true);y+=8}}
+    if(o.pager){y+=4;c.fillStyle='#000';c.fillRect(60,y-4,W-120,66);c.fillStyle='#fff';ctr('BIPEUR '+o.pager,52,true);c.fillStyle='#000';y+=10}}
   else ctr(o.total<0?'REMBOURSEMENT':'REÇU',30,true);
   hr();
   o.lines.forEach(l=>{row(`${l.q}× ${lineLabel(l)}`,eur(l.u*l.q),26);const op=lineOpts(l);if(op)row('   '+op,'',21)});
@@ -792,7 +792,7 @@ function imgKitchen(o,batch){
   const wrap=(s,max)=>{const out=[];let cur='';s.split(' ').forEach(w=>{const tt=cur?cur+' '+w:w;if(c.measureText(tt).width>max&&cur){out.push(cur);cur=w}else cur=tt});out.push(cur);return out};
   const t=batch?o.extra.find(x=>x.b===batch).t:o.t;
   ctr(batch?'TICKET CUISINE · AJOUT':'TICKET CUISINE',32,true);ctr(pad(o.n),150,true);
-  if(o.pager)ctr('BIPEUR '+o.pager,60,true);ctr(hm(t),32);
+  if(o.pager){ctr('BIPEUR',40,true);c.fillStyle='#000';c.fillRect(W/2-150,y-4,300,150);c.fillStyle='#fff';ctr(o.pager,130,true);c.fillStyle='#000';y+=14}ctr(hm(t),32);
   y+=6;c.lineWidth=3;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();y+=14;
   kitchenPlain(o,batch).forEach(g=>{F(32,true);c.textAlign='left';c.fillText(g.name.toUpperCase(),P,y);y+=42;
     g.items.forEach(x=>{const nf=x.includes('{NOFRY}');F(46,true);wrap(x.replace(' {NOFRY}','').replace('{NOFRY}',''),W-2*P).forEach(sx=>{c.fillText(sx,P,y);y+=56});if(nf){drawNoFry(c,P,y-6,80);y+=84}});y+=16});
