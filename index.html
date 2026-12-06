@@ -387,6 +387,14 @@ header .logo{min-width:0}
 .fcinfo{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--surface-2);border:2px solid var(--accent)}
 .fcinfo svg{width:44px;height:44px;flex:none}.fcinfo div{flex:1}.fcinfo b{display:block;font-size:19px}.fcinfo small{color:var(--muted,#7a6a70)}.fcinfo .num{font-size:26px;font-weight:800}
 .opt.big{padding:16px 14px;font-size:17px;font-weight:700}
+#rem{position:fixed;inset:0;z-index:59;background:rgba(20,6,10,.8);display:flex;align-items:center;justify-content:center;padding:20px}
+#rem .bc{background:#fff;color:#24141a;border-radius:18px;padding:24px 22px 20px;width:min(460px,100%);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#rem .bl{font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#c0392b}
+#rem .bn{font-size:84px;line-height:1;font-weight:900;color:#4a1020;margin:8px 0 4px}
+#rem .rp{display:inline-block;background:#111;color:#fff;font-weight:900;font-size:26px;border-radius:10px;padding:4px 16px;margin-bottom:8px}
+#rem .bo{font-size:17px;color:#6e5a61;margin-bottom:16px}
+#rem button{display:block;width:100%;padding:18px;border-radius:12px;font-size:20px;font-weight:800;margin-top:10px}
+#rem .ok{background:#2c8a57;color:#fff}#rem .later{background:#f3e6ea;color:#4a1020;font-size:17px}
 </style>
 
 </head>
@@ -427,6 +435,7 @@ header .logo{min-width:0}
 </div>
 <div id="layer"></div>
 <div id="bip" hidden></div>
+<div id="rem" hidden></div>
 
 <script>
 const POSTES={fry:{name:'Friture',c:'var(--fry)'},salmon:{name:'Saumon planche',c:'var(--salmon)'},chips:{name:'Frites',c:'var(--chips)'},bar:{name:'Boissons',c:'var(--bar)'}};
@@ -526,7 +535,7 @@ function renderCatalog(){
       (PHOTO[m.id]?`<button class="item ph" style="--c:${GROUPC[m.g]}" data-id="${m.id}"><span class="pic" style="background-image:url(${PHOTO[m.id]})"></span><span class="badge">${ico(m.ic)}</span><span class="txt"><b>${esc(m.name)}</b><span>${esc(m.sub)}</span><div class="price num">${tilePrice(m)}</div></span></button>`
       :`<button class="item" style="--c:${GROUPC[m.g]}" data-id="${m.id}">${ico(m.ic)}<b>${esc(m.name)}</b><span>${esc(m.sub)}</span><div class="price num">${tilePrice(m)}</div></button>`)).join('')}</div></div>`}).join('');
 }
-$('#catalog').onclick=e=>{if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);
+$('#catalog').onclick=e=>{if(e.target.closest('[data-reset]'))return closeDay();if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);
   if(m.deposit)return addLine(m,{},1);
   if(m.v||m.spicy||m.cheddar||m.cup||m.mix)return openItem(m);
   if(price(m.id)==null)return toast('Prix à définir dans Bilan › Tarifs');
@@ -611,10 +620,16 @@ function renderCart(){
   renderObar();
 }
 const ST={prep:'En cours',ready:'Prête',done:'Remise'};
+function closeDay(){const s=stats();
+  confirmBox('Remettre la caisse à zéro ?',`Le bilan du jour (${eur(s.sales)}, ${s.nOrders} commandes) est archivé dans Bilan, puis la caisse repart de zéro : plus de commandes en cours, numéros à 001, tous les bipeurs libres.`,'Remettre à zéro',()=>{
+    const cl={start:S.dayStart,end:Date.now(),ca:s.sales,cb:s.cb,cash:s.cash,n:s.nOrders,cupIn:s.cupIn,cupOut:s.cupOut};S.archives.push(cl);push({t:'closure',data:{...cl,rows:s.rows}});
+    S.orders.filter(o=>o.status==='prep'||o.status==='ready').forEach(o=>push({t:'status',id:o.id,status:'done'}));
+    S.orders=[];S.counter=0;S.dayStart=Date.now();addTo=null;cart=[];save();updateBadge();renderCart();renderObar();if(typeof view!=='undefined'&&view==='bilan')renderBilan();toast('Caisse remise à zéro')})}
 function renderObar(){
   const list=S.orders.filter(o=>o.n&&o.status!=='cancel'&&!o.hidden).slice().reverse().slice(0,40);
   const nDone=list.filter(o=>o.status==='done').length;
   $('#obar').innerHTML=list.length?`<span class="lbl">Commandes</span>`+(nDone?`<button class="onum" data-clear style="color:#c62828"><b>✕</b><small>Effacer remises</small></button>`:'')+list.map(o=>`<button class="onum ${o.status}" data-on="${o.id}"><b>${pad(o.n)}</b><small>${ST[o.status]}</small></button>`).join(''):'';
+  $('#obar').insertAdjacentHTML('beforeend',`<button class="onum" data-reset style="margin-left:auto;color:#c62828"><b>↺</b><small>Remise à zéro</small></button>`);
 }
 function openOrder(id){
   const o=S.orders.find(x=>x.id===id);if(!o)return;
@@ -973,8 +988,7 @@ function renderBilan(){
   $('#pinbtn').onclick=()=>connectPin($('#pinin').value.trim());
   $('#copyz').onclick=()=>{const txt=`FISH & CHIPS MONACO — Bilan du ${d}\nVentes TTC (hors consigne) : ${eur(s.sales)}\nCommandes : ${s.nOrders}\nCarte : ${eur(s.cb)}\nEspèces : ${eur(s.cash)}\nEco Cup : ${s.cupIn} donnés, ${s.cupOut} rendus, ${s.cupIn-s.cupOut} partis (${eur((s.cupIn-s.cupOut)*cupP)} de consigne gardée)\n\n`+s.rows.map(([k,v])=>`${v.q}× ${k} — ${eur(v.v)}`).join('\n');
     navigator.clipboard.writeText(txt).then(()=>toast('Bilan copié'),()=>toast('Copie impossible sur cet appareil'))};
-  $('#closeday').onclick=()=>confirmBox('Clôturer la journée ?',`Le bilan (${eur(s.sales)}, ${s.nOrders} commandes) sera archivé et la caisse remise à zéro.`,'Clôturer',()=>{
-    const cl={start:S.dayStart,end:Date.now(),ca:s.sales,cb:s.cb,cash:s.cash,n:s.nOrders,cupIn:s.cupIn,cupOut:s.cupOut};S.archives.push(cl);push({t:'closure',data:{...cl,rows:s.rows}});S.orders=[];S.counter=0;S.dayStart=Date.now();save();updateBadge();renderCart();renderBilan();toast('Journée clôturée')});
+  $('#closeday').onclick=closeDay;
 }
 $('#v-bilan').onclick=e=>{const t=e.target.closest('[data-cx]');if(!t)return;const o=S.orders.find(x=>x.id===t.dataset.cx);
   confirmBox(`Annuler ${o.n?'la commande '+pad(o.n):'cette opération'} ?`,`${eur(oTotal(o))} seront retirés du chiffre du jour.${oTotal(o)>0?' Pensez à rembourser le client.':''}`,'Confirmer l’annulation',()=>{o.status='cancel';push({t:'status',id:o.id,status:'cancel'});if(addTo===o.id)addTo=null;save();updateBadge();renderCart();renderBilan()})};
@@ -1041,6 +1055,22 @@ async function connectPin(v){
     toast('Cuisine connectée');syncErr='';await flush();if(view==='bilan')renderBilan()}
   catch(e){toast('Pas de réseau. Réessayez dans un instant.')}
 }
+
+
+/* Rappel : commande pas validée au bout de 10 minutes */
+const REMIND_MS=10*60e3;let remShown=null;
+function remindCheck(){
+  if(remShown)return;const now=Date.now();
+  const o=S.orders.filter(o=>o.n&&o.status==='prep').sort((a,b)=>a.t-b.t).find(o=>now-(o.remindAt||o.t+REMIND_MS-0)>=0&&now-o.t>=REMIND_MS);
+  if(!o)return;remShown=o.id;const el=$('#rem');const min=Math.floor((now-o.t)/60e3);
+  el.innerHTML=`<div class="bc"><div class="bl">Commande pas encore validée</div><div class="bn">${pad(o.n)}</div>${o.pager?`<div class="rp">Bipeur ${esc(o.pager)}</div>`:''}
+    <div class="bo">En attente depuis ${min} min. Est-elle prête ?</div>
+    <button type="button" id="remok" class="ok">✓ Prête${o.pager?' · bipeur '+esc(o.pager)+' libéré':''}</button><button type="button" id="remlater" class="later">Pas encore · rappel dans 5 min</button></div>`;
+  el.hidden=false;try{bipTone()}catch(e){}
+  $('#remok').onclick=()=>{o.status='done';push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();el.hidden=true;remShown=null;toast(`Commande ${pad(o.n)} validée`);setTimeout(remindCheck,500)};
+  $('#remlater').onclick=()=>{o.remindAt=Date.now()+5*60e3;save();el.hidden=true;remShown=null;setTimeout(remindCheck,500)};
+}
+setInterval(remindCheck,20000);setTimeout(remindCheck,3000);
 
 /* Alerte obligatoire à la caisse : commande prête → il faut valider */
 const BIPQ=[];let bipSnd;
