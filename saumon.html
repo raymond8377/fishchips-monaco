@@ -68,6 +68,14 @@ main{padding:12px 12px 110px;display:grid;gap:12px}
 .alarm small{font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
 .alarm b{font-size:96px;line-height:1}
 .alarm span{font-size:18px;font-weight:700}
+/* Version compacte : un maximum de commandes visibles sans faire défiler */
+main{gap:8px;padding-top:8px}
+.total{padding:6px 12px}.total svg{width:40px;height:40px}.total b{font-size:38px}
+.card{padding:8px 10px;gap:6px;grid-template-columns:1fr auto;align-items:center}
+.card>.top,.card>.fb{grid-column:1/-1}
+.top .n{font-size:38px}.pager{font-size:20px;padding:3px 10px}.age{font-size:15px}
+.sal{gap:4px}.sal div{font-size:20px;line-height:1.15}.sal svg{display:none}
+.send{padding:14px 12px;font-size:18px;width:auto;min-width:118px;line-height:1.15}
 </style>
 </head>
 <body>
@@ -170,7 +178,7 @@ function render(){
       <div class="top"><span class="n">${pad(o.n)}</span>${o.pager?`<span class="pager">Bip ${esc(o.pager)}</span>`:''}${add?'<span class="tag">AJOUT</span>':''}<span class="age ${age>=10?'late':''}">${hm(o.t)} · ${age} min</span></div>
       ${o.status!=='prep'?`<div class="fb n" style="font-size:15px;justify-content:center">⚠ Commande déjà ${o.status==='ready'?'marquée prête':'remise'} sans le saumon</div>`:''}
       <div class="sal">${salLines(o).map(l=>`<div>${SAL_SVG}${l.q}× ${SALK[l.variant]||'SAUMON'} ${opts(l)}</div>`).join('')}</div>
-      <button class="send" data-send="${o.id}">Saumon prêt · envoyer</button></article>`}).join('');
+      <button class="send" data-send="${o.id}">Prêt<br>envoyer</button></article>`}).join('');
   fresh.clear();
   $('#empty').hidden=list.length>0;
   const sent=orders.filter(o=>o.status!=='done'&&(o.salB??-1)>=0&&!salLines(o).length&&o.salAt).sort((a,b)=>new Date(b.salAt)-new Date(a.salAt)).slice(0,10);
@@ -206,7 +214,7 @@ document.addEventListener('click',()=>{wake();unlockAudio()},{passive:true});
 
 start();
 
-const APP_V='2026-12-06c';
+const APP_V='2026-12-06d';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setInterval(checkUpdate,120000);
