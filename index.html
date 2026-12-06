@@ -681,6 +681,21 @@ const noAcc=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’�
 const peur=n=>noAcc(eur(n));
 /* Ticket cuisine imprimé (au-dessus du ticket client, coupé entre les deux) */
 const unhtml=x=>String(x).replace(/<br>/g,' : ').replace(/<span class="addtag">AJOUT<\/span>/g,'AJOUT ').replace(/<small[^>]*>\(.*?\)<\/small>/g,'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
+
+/* Frite barrée (pour « sans frite » sur les tickets cuisine) */
+function drawNoFry(c,x,y,s){c.save();c.translate(x,y);c.scale(s/48,s/48);c.fillStyle='#000';c.strokeStyle='#000';
+  c.save();c.translate(24,25);c.scale(.58,.58);c.translate(-24,-24);
+  [[13,6,5,22],[20,3,5,25],[27,5,5,23],[33,9,4.5,19]].forEach(r=>c.fillRect(r[0],r[1],r[2],r[3]));
+  c.beginPath();c.moveTo(8,20);c.lineTo(40,20);c.lineTo(36,44);c.lineTo(12,44);c.closePath();c.fill();c.restore();
+  c.lineWidth=3.5;c.beginPath();c.arc(24,24,21.5,0,6.2832);c.stroke();
+  c.strokeStyle='#fff';c.lineWidth=7;c.beginPath();c.moveTo(9,39);c.lineTo(39,9);c.stroke();
+  c.strokeStyle='#000';c.lineWidth=3.5;c.beginPath();c.moveTo(9,39);c.lineTo(39,9);c.stroke();c.restore()}
+let NOFRY_RASTER=null;
+function noFryRaster(){if(NOFRY_RASTER)return NOFRY_RASTER;const S2=96,cv=document.createElement('canvas');cv.width=S2;cv.height=S2;const c=cv.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,S2,S2);drawNoFry(c,0,0,S2);const d=c.getImageData(0,0,S2,S2).data,wb=S2/8,out=[29,118,48,0,wb,0,S2,0];
+  for(let yy=0;yy<S2;yy++)for(let xb=0;xb<wb;xb++){let byte=0;for(let bit=0;bit<8;bit++){const i=((yy*S2)+xb*8+bit)*4;if(d[i]<128)byte|=128>>bit}out.push(byte)}
+  return NOFRY_RASTER=out}
+const NOFRY_HTML='<svg viewBox="0 0 48 48" style="width:34px;height:34px;vertical-align:middle"><g fill="#000"><rect x="13" y="6" width="5" height="22"/><rect x="20" y="3" width="5" height="25"/><rect x="27" y="5" width="5" height="23"/><rect x="33" y="9" width="4.5" height="19"/><path d="M8 20h32l-4 24H12z"/></g><circle cx="24" cy="24" r="21" fill="none" stroke="#c62828" stroke-width="5"/><path d="M9 39L39 9" stroke="#c62828" stroke-width="5"/></svg>';
 function kitchenPlain(o,batch){const P=byPoste(o,batch==null?0:batch);return Object.keys(P).filter(k=>P[k].length).map(k=>({name:POSTES[k].name,items:P[k].map(unhtml)}))}
 const KITCHEN_PRINT=()=>{try{return localStorage.getItem('fc-print-kitchen')!=='0'}catch(e){return true}};
 function escposKitchen(o,batch){
@@ -691,7 +706,7 @@ function escposKitchen(o,batch){
   if(o.pager){C(29,33,34);C(27,69,1);T('BIPEUR '+o.pager);NL();C(29,33,0);C(27,69,0)}
   C(29,33,1);T(hm(t));NL();C(29,33,0);T('-'.repeat(W));NL();C(27,97,0);
   const wr=(x,w)=>{const out=[];let cur='';noAcc(x).split(' ').forEach(v=>{const tt=cur?cur+' '+v:v;if(tt.length>w&&cur){out.push(cur);cur=v}else cur=tt});out.push(cur);return out};
-  kitchenPlain(o,batch).forEach(g=>{C(27,69,1);C(29,33,1);T('== '+g.name.toUpperCase()+' ==');NL();C(29,33,17);g.items.forEach(x=>{wr(x,21).forEach(sx=>{T(sx);NL()})});C(29,33,0);C(27,69,0);NL()});
+  kitchenPlain(o,batch).forEach(g=>{C(27,69,1);C(29,33,1);T('== '+g.name.toUpperCase()+' ==');NL();C(29,33,17);g.items.forEach(x=>{const nf=x.includes('{NOFRY}');wr(x.replace(' {NOFRY}','').replace('{NOFRY}',''),21).forEach(sx=>{T(sx);NL()});if(nf){C(29,33,0);B.push(...noFryRaster());NL();C(29,33,17)}});C(29,33,0);C(27,69,0);NL()});
   NL();NL();NL();C(29,86,66,0);
   return B;
 }
@@ -778,7 +793,7 @@ function imgKitchen(o,batch){
   if(o.pager)ctr('BIPEUR '+o.pager,60,true);ctr(hm(t),32);
   y+=6;c.lineWidth=3;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();y+=14;
   kitchenPlain(o,batch).forEach(g=>{F(32,true);c.textAlign='left';c.fillText(g.name.toUpperCase(),P,y);y+=42;
-    g.items.forEach(x=>{F(46,true);wrap(x,W-2*P).forEach(sx=>{c.fillText(sx,P,y);y+=56})});y+=16});
+    g.items.forEach(x=>{const nf=x.includes('{NOFRY}');F(46,true);wrap(x.replace(' {NOFRY}','').replace('{NOFRY}',''),W-2*P).forEach(sx=>{c.fillText(sx,P,y);y+=56});if(nf){drawNoFry(c,P,y-6,80);y+=84}});y+=16});
   y+=10;c.setLineDash([10,8]);c.lineWidth=2;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();c.setLineDash([]);
   F(20);c.textAlign='center';c.fillText('✂  couper ici',W/2,y+6);y+=40;
   const out=document.createElement('canvas');out.width=W;out.height=Math.ceil(y);out.getContext('2d').drawImage(cv,0,0);return out;
@@ -850,8 +865,8 @@ function byPoste(o,batch){
     const served=batch==null&&o.status==='prep'&&(l.b||0)<=o.doneB, isAdd=(l.b||0)>0;
     const tag=x=>`<span class="${served?'served':''}">${isAdd&&!served?'<span class="addtag">AJOUT</span>':''}${x}</span>`;
     const push=(k,x)=>P[k].push(tag(x));
-    if(m.mix)push('fry',`${l.q}× MIX BOX${v&&!v.chips?' SANS FRITE':''}${sp}`);
-    else if(m.poste==='fry'){const fc=m.v&&v&&v.chips;push('fry',m.v?(fc?`${l.q}× FISH &amp; CHIPS ${esc(m.name.toUpperCase())}${l.cheddar?' + CHEDDAR':''}${sp}`:`${l.q}× ${esc(m.name.toUpperCase())} SEUL SANS FRITE${sp}`):`${l.q}× ${esc(m.name.toUpperCase())}${sp}`)}
+    if(m.mix)push('fry',`${l.q}× MIX BOX${v&&!v.chips?' {NOFRY}':''}${sp}`);
+    else if(m.poste==='fry'){const fc=m.v&&v&&v.chips,nm=m.id==='cab'?'FISH &amp; CHIPS':esc(m.name.toUpperCase());push('fry',`${l.q}× ${nm}${m.v&&!fc?' {NOFRY}':''}${fc&&l.cheddar?' + CHEDDAR':''}${sp}`)}
     else if(m.poste==='salmon')push('salmon',`${l.q}× Saumon — ${esc(v?v.label:'')}${sp}`);
     else if(m.poste==='chips')push('chips',`${l.q}× ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}${sp}`);
     else push('bar',`${l.q}× ${esc(m.name)}${v?' · '+esc(v.label):''}`);
@@ -861,7 +876,7 @@ function byPoste(o,batch){
 function posteBlocks(o,only,batch){
   const P=byPoste(o,batch);
   return Object.keys(P).filter(k=>P[k].length&&(!only||only==='all'||only===k)).map(k=>
-    `<div class="poste" style="--c:${POSTES[k].c}"><span class="pn">${POSTES[k].name}</span>${P[k].map(x=>`<div>${x}</div>`).join('')}</div>`).join('');
+    `<div class="poste" style="--c:${POSTES[k].c}"><span class="pn">${POSTES[k].name}</span>${P[k].map(x=>`<div>${x.replace('{NOFRY}',NOFRY_HTML)}</div>`).join('')}</div>`).join('');
 }
 const tpager=o=>o.pager?`<div class="tpager">Bipeur ${esc(o.pager)}</div>`:'';
 function kitchenTicket(o,batch){return `<div class="ticket"><h4>${batch?'Ticket cuisine · AJOUT':'Ticket cuisine'}</h4><div class="tl"><span class="tn">${pad(o.n)}</span><span>${hm(batch?o.extra.find(x=>x.b===batch).t:o.t)}</span></div>${tpager(o)}<hr>${posteBlocks(o,null,batch==null?0:batch)}</div>`}
