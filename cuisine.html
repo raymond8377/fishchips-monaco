@@ -238,7 +238,7 @@ function byPoste(o){
   (o.lines||[]).forEach(l=>{const m=MENU[l.id];if(!m)return;const v=m.v&&m.v.find(x=>x.k===l.variant);
     const served=o.status==='prep'&&(l.b||0)<=o.doneB,isAdd=(l.b||0)>0;
     const push=(k,html)=>P[k].push(`<div class="${served?'served':''}">${isAdd&&!served?'<span class="addtag">AJOUT</span>':''}${html}</div>`);
-    const sp=l.spicy?' <span class="hot">SPICY</span>':'';
+    const sp=(l.spicy?' <span class="hot">SPICY</span>':'')+(l.nosauce?' <span class="fb n">SANS SAUCE</span>':'');
     if(m.mix)push('fry',`${pics('mix',v?!!v.chips:null)}${l.q}× Mix Box${v?(v.chips?' + frites':' <span class="fb n">SANS FRITE</span>'):''}${sp}<small>${(l.mix||[]).map(k=>esc(MIXC[k]||k)).join(' · ')}</small>`);
     else if(m.poste==='fry'){const fc=m.v&&v&&v.chips;push('fry',fc?`${pics(l.id,true)}${l.q}× Fish &amp; chips ${esc(m.name)} <span class="fb y">COMPLET</span>${l.cheddar?' + CHEDDAR':''}${sp}`:`${pics(l.id,null)}${l.q}× ${m.v?'Fish &amp; chips ':''}${esc(m.name)}${m.v?' <span class="fb n">SEUL</span>':''}${sp}`)}
     else if(m.poste==='salmon')push('salmon',`${pics('sal',v&&v.chips?true:null)}${l.q}× Saumon · ${esc(v?v.label:'')}`);
