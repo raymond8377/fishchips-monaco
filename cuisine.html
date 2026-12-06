@@ -106,6 +106,14 @@ main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px
 .err{color:var(--danger);font-weight:600;min-height:1.3em}
 .todo{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;padding:12px;border-radius:14px;background:var(--surface);border:2px solid var(--fry)}
 .todo:empty{display:none}
+.salready{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.salready:empty{display:none}
+.scard{display:flex;align-items:center;gap:12px;background:var(--salmon);color:#2a0712;border-radius:12px;padding:10px 16px;font-weight:800;animation:pulse 1.6s ease-in-out infinite}
+.scard svg{width:48px;height:48px}
+.scard b{font-size:40px;line-height:1}
+.scard span{font-size:16px;line-height:1.15}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(242,131,166,.35)}}
+.salok{display:inline-block;background:var(--ok);color:#06190e;font-size:14px;font-weight:800;padding:3px 8px;border-radius:6px;margin-left:6px}
 .todo h2{flex-basis:100%;margin:0 0 2px;font-size:18px;color:var(--fry);text-transform:uppercase;letter-spacing:.05em}
 .tile{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:8px 16px 8px 10px}
 .tile svg{width:64px;height:64px;flex:none}
@@ -149,6 +157,7 @@ header{border-bottom:1px solid var(--gold)}
   </header>
   <main>
     <div class="todo" id="todo"></div>
+    <div class="salready" id="salready"></div>
     <div class="ready" id="ready"></div>
     <div class="grid" id="grid"></div>
     <div class="empty" id="empty" hidden><b>Rien à préparer</b>Les commandes arrivent ici dès qu'elles sont encaissées à la caisse.</div>
@@ -203,6 +212,9 @@ async function poll(){
     const list=await rpc('fc_kitchen_list',{p_pin:PIN})||[];
     const ids=new Set(list.filter(o=>o.status==='prep').map(o=>o.id+':'+o.batches));
     if(known){let neu=0;ids.forEach(k=>{if(!known.has(k)){fresh.add(k.split(':')[0]);neu++}});if(neu)beep()}
+    const sk=new Set(list.filter(o=>o.status==='prep'&&salReady(o)).map(o=>o.id+':'+o.salB));
+    if(salKnown){const neu=list.filter(o=>o.status==='prep'&&salReady(o)&&!salKnown.has(o.id+':'+o.salB));if(neu.length){beep();setTimeout(beep,500);showSal(neu[neu.length-1])}}
+    salKnown=sk;
     known=ids;orders=list;lastOk=Date.now();render();
   }catch(e){
     if(String(e.message).includes('code cuisine invalide')){PIN='';ls.set('fc-cuisine-pin','');showLogin('Ce code n’est plus valable. Entrez le nouveau code.');return}
@@ -244,12 +256,16 @@ function byPoste(o){
     const sp=(l.spicy?' <span class="hot">SPICY</span>':'')+(l.nosauce?` <span class="fb n">${m.poste==='salmon'?'SANS SAUCE':'SANS TARTARE'}</span>`:'')+(l.nocitron?' <span class="fb n">SANS CITRON</span>':'')+(l.nosalade?' <span class="fb n">SANS SALADE</span>':'')+(l.apart?' <span class="fb sc">SAUCE À PART</span>':'')+((l.sauces&&l.sauces.length)?` <span class="fb sc">+ ${l.sauces.map(k=>({ketchup:'KETCHUP',mayo:'MAYO',moutarde:'MOUTARDE'}[k]||k)).join(' + ')}</span>`:'');
     if(m.mix)push('fry',`${pics('mix',v?!!v.chips:null)}${l.q}× ${KNAME.mix[v&&!v.chips?1:0]}${sp}`);
     else if(m.poste==='fry'){const fc=m.v&&v&&v.chips;push('fry',`${pics(l.id,m.v?!!fc:null)}${l.q}× ${KNAME[l.id]?KNAME[l.id][fc?0:1]:esc(m.name.toUpperCase())}${fc&&l.cheddar?' + CHEDDAR':''}${sp}`)}
-    else if(m.poste==='salmon')push('salmon',`${pics('sal',v&&v.chips?true:null)}${l.q}× ${SALK[l.variant]||'SAUMON'}${sp}`);
+    else if(m.poste==='salmon')push('salmon',`${pics('sal',v&&v.chips?true:null)}${l.q}× ${SALK[l.variant]||'SAUMON'}${sp}${!served&&(l.b||0)<=(o.salB??-1)?'<span class="salok">✓ PRÊT</span>':''}`);
     else if(m.poste==='chips')push('chips',`${pics(l.id)}${l.q}× ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}${sp}`);
     else push('bar',`${pics(l.id)}${l.q}× ${esc(m.name)}${v?' · '+esc(v.label):''}`);
   });
   return P;
 }
+/* Saumon : toutes les lignes saumon encore à servir ont été envoyées par le poste saumon */
+const salPend=o=>(o.lines||[]).filter(l=>l.id==='sal'&&(l.b||0)>o.doneB);
+const salReady=o=>{const L=salPend(o);return L.length>0&&L.every(l=>(l.b||0)<=(o.salB??-1))};
+let salKnown=null;
 const has=(o,k)=>k==='all'||byPoste(o)[k].length>0;
 function renderFilters(){
   const prep=orders.filter(o=>o.status==='prep');
@@ -262,7 +278,7 @@ const TODO=[['cab','fry','Fish'],['aig','fry','Aiguillettes'],['shk','fry','Nugg
 function renderTodo(){
   const n={};const add=(k,q)=>{n[k]=(n[k]||0)+q};
   orders.filter(o=>o.status==='prep').forEach(o=>(o.lines||[]).forEach(l=>{
-    if((l.b||0)<=o.doneB)return;const m=MENU[l.id];if(!m||m.poste==='bar')return;
+    if((l.b||0)<=o.doneB)return;const m=MENU[l.id];if(!m||m.poste==='bar')return;if(m.poste==='salmon'&&(l.b||0)<=(o.salB??-1))return;
     add(l.id,l.q);const v=m.v&&m.v.find(x=>x.k===l.variant);if(v&&v.chips)add('ff',l.q)}));
   const tiles=TODO.filter(([k,p])=>n[k]&&(filter==='all'||filter===p))
     .map(([k,p,lab])=>`<div class="tile" style="--c:${POSTES[p].c}">${k==='ff'?FRY_SVG:ICON[k]}<b>${n[k]}</b><span>${lab}</span></div>`).join('');
@@ -272,12 +288,14 @@ function render(){
   renderFilters();renderTodo();
   const prep=orders.filter(o=>o.status==='prep'&&has(o,filter)).sort((a,b)=>a.t-b.t);
   const ready=orders.filter(o=>o.status==='ready').sort((a,b)=>a.n-b.n);
+  const sr=orders.filter(o=>o.status==='prep'&&salReady(o)).sort((a,b)=>new Date(a.salAt)-new Date(b.salAt));
+  $('#salready').innerHTML=sr.map(o=>`<div class="scard">${ICON.sal}<b>${pad(o.n)}</b><span>SAUMON PRÊT<br>${o.pager?'Bipeur '+esc(o.pager):'à récupérer'}</span></div>`).join('');
   $('#ready').innerHTML=ready.length?`<span class="rlabel">Prêtes</span>`+ready.map(o=>`<button class="rcard" data-r="${o.id}"><small>${o.pager?'Bipeur '+esc(o.pager):'À appeler'}</small><b>${pad(o.n)}</b><span>Toucher pour retirer</span></button>`).join(''):'';
   $('#grid').innerHTML=prep.map(o=>{
     const last=(o.addT||[]).length?Math.max(o.t,...o.addT.map(a=>a.t)):o.t;
     const age=Math.floor((Date.now()-last)/60000),isAdd=o.doneB>=0;
     const blocks=Object.entries(byPoste(o)).filter(([k,v])=>v.length&&(filter==='all'||filter===k))
-      .map(([k,v])=>`<div class="poste" style="--c:${POSTES[k].c}"><span class="pn">${POSTES[k].name}</span>${v.join('')}</div>`).join('');
+      .map(([k,v])=>`<div class="poste" style="--c:${POSTES[k].c}"><span class="pn">${k==='salmon'?(salReady(o)?'✓ Saumon prêt · à récupérer':'Saumon · en cours au poste saumon'):POSTES[k].name}</span>${v.join('')}</div>`).join('');
     return `<article class="card ${isAdd?'add':''} ${fresh.has(o.id)?'fresh':''}">
       <div class="top"><span class="n">${pad(o.n)}</span>${o.pager?`<span class="pager">Bipeur ${esc(o.pager)}</span>`:''}${isAdd?'<span class="tag">AJOUT</span>':''}
         <span class="age ${age>=10?'late':''}">${hm(last)} · ${age} min</span></div>
@@ -305,6 +323,13 @@ function showCall(o){
   $('#layer').innerHTML=`<div class="callout" role="dialog" aria-modal="true"><div class="box">
     <small>${o.pager?'Bipez le client':'Appelez le client'}</small><b>${o.pager?esc(o.pager):pad(o.n)}</b>
     <p>Commande ${pad(o.n)} terminée</p><button id="okcall">C'est fait</button></div></div>`;
+  $('#okcall').onclick=()=>{$('#layer').innerHTML=''};
+}
+function showSal(o){
+  if(document.querySelector('.callout'))return;
+  $('#layer').innerHTML=`<div class="callout" role="dialog" aria-modal="true"><div class="box" style="border-color:var(--salmon)">
+    <small style="color:var(--salmon)">Saumon prêt · allez le chercher</small><b>${pad(o.n)}</b>
+    <p>${o.pager?'Bipeur '+esc(o.pager)+' · ':''}Terminez la commande puis bipez le client.</p><button id="okcall" style="background:var(--salmon);color:#2a0712">J'y vais</button></div></div>`;
   $('#okcall').onclick=()=>{$('#layer').innerHTML=''};
 }
 function showUndo(o,prev){
@@ -347,7 +372,7 @@ document.addEventListener('click',wake,{passive:true});
 start();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-04d';
+const APP_V='2026-12-06a';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Saumon">
+<meta name="theme-color" content="#3a0a1c">
+<meta name="robots" content="noindex, nofollow">
+<title>Poste saumon</title>
+<style>
+/* Écran du poste saumon, pensé pour un iPhone tenu ou posé près de la planche */
+:root{--bg:#2a0712;--surface:#43101f;--surface-2:#561628;--line:#7d3448;--ink:#fbecef;--muted:#e0b3c0;--salmon:#f283a6;--ok:#3fb374;--danger:#ff7a6b;--gold:#c9a45a;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Roboto,Arial,sans-serif;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 var(--font);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--gold);padding:10px 14px;display:flex;align-items:center;gap:10px}
+.brand{font:600 20px Georgia,"Times New Roman",serif}
+.sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-left:auto}
+.sync i{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.sync.off i{background:var(--danger)}.sync.off{color:var(--danger)}
+main{padding:12px 12px 110px;display:grid;gap:12px}
+.total{display:flex;align-items:center;gap:12px;background:var(--surface);border:2px solid var(--salmon);border-radius:14px;padding:10px 14px}
+.total svg{width:56px;height:56px;flex:none}
+.total b{font-size:52px;line-height:1;font-variant-numeric:tabular-nums}
+.total span{color:var(--muted);font-weight:600;line-height:1.2}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px}
+.card.fresh{border-color:var(--salmon);box-shadow:0 0 0 3px rgba(242,131,166,.45);animation:flash 1s ease 3}
+@keyframes flash{50%{background:var(--surface-2)}}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top .n{font-size:52px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.pager{background:var(--gold);color:#2a0508;border-radius:10px;padding:5px 12px;font-weight:800;font-size:24px}
+.tag{font-size:13px;font-weight:800;border-radius:6px;padding:3px 8px;background:var(--gold);color:#2a0508}
+.age{margin-left:auto;font-size:17px;font-weight:600;color:var(--muted)}
+.age.late{color:var(--danger)}
+.sal{display:grid;gap:8px;border-left:6px solid var(--salmon);padding-left:10px}
+.sal div{font-size:26px;font-weight:800;line-height:1.2;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.sal svg{width:50px;height:50px;flex:none}
+.fb{display:inline-flex;align-items:center;border-radius:999px;padding:3px 10px;font-weight:900;font-size:15px}
+.fb.y{background:#1f6f43;color:#fff}.fb.n{background:#c62828;color:#fff}.fb.sc{background:#e0a100;color:#1a1a1a}
+.also{font-size:15px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.also b{color:var(--ink);font-weight:600}
+.send{background:var(--ok);color:#06190e;border-radius:12px;padding:20px 12px;font-size:24px;font-weight:800;width:100%}
+.send:active{filter:brightness(.9)}
+.sent{display:grid;gap:8px}
+.sent h2{margin:4px 0 0;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.srow{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.srow b{font-size:22px;font-variant-numeric:tabular-nums}
+.srow span{flex:1;color:var(--muted);font-size:14px}
+.mini{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:9px 12px;font-weight:600;font-size:14px}
+.empty{text-align:center;color:var(--muted);padding:50px 16px;font-size:17px}
+.empty b{display:block;color:var(--ink);font-size:22px;margin-bottom:6px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:16px;max-width:calc(100% - 24px)}
+.toast button{background:var(--gold);color:#2a0508;border-radius:8px;padding:10px 14px;font-weight:800}
+.gate{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+.gate form,.gate .box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(380px,100%);display:grid;gap:14px;text-align:center}
+.gate h1{margin:0;font-size:24px}.gate p{margin:0;color:var(--muted)}
+.gate input{font:600 28px var(--font);letter-spacing:.2em;text-align:center;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);width:100%}
+.gate button{background:var(--salmon);color:#2a0712;border-radius:12px;padding:18px;font-weight:800;font-size:20px}
+.err{color:var(--danger);font-weight:600;min-height:1.3em}
+.alarm{position:fixed;inset:0;z-index:30;background:rgba(242,131,166,.94);color:#2a0712;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+.alarm small{font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.alarm b{font-size:96px;line-height:1}
+.alarm span{font-size:18px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="gate" id="login" hidden>
+  <form id="loginform">
+    <h1>Poste saumon</h1>
+    <p>Entrez le code cuisine du stand (le même que l'écran cuisine).</p>
+    <input id="pin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••••" aria-label="Code cuisine">
+    <div class="err" id="err"></div>
+    <button type="submit">Ouvrir</button>
+  </form>
+</div>
+<div class="gate" id="tapgate" hidden>
+  <div class="box">
+    <h1>🔔 Activer le bip</h1>
+    <p>L'iPhone n'autorise le son qu'après un appui. Laissez ensuite cet écran ouvert, téléphone déverrouillé.</p>
+    <button id="go">Toucher pour démarrer</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="brand">Saumon</div>
+    <div class="sync" id="sync"><i></i><span>Connexion…</span></div>
+  </header>
+  <main>
+    <div id="total"></div>
+    <div id="list" style="display:grid;gap:12px"></div>
+    <div class="empty" id="empty" hidden><b>Pas de saumon en attente</b>Le téléphone bipe dès qu'une commande avec du saumon est encaissée.</div>
+    <div class="sent" id="sent"></div>
+  </main>
+</div>
+<div id="layer"></div>
+
+<script>
+const SB_URL='https://cytgdpeoxhxempnewrep.supabase.co';
+const SB_KEY='sb_publishable_5nYZv-C8Bfc7AErue3h9-g_D8OUnOOW';
+const FISHV=[{k:'formule',chips:true},{k:'seul'}];
+const MENU={cab:{name:'Fish cabillaud',v:FISHV},aig:{name:'Aiguillettes',v:FISHV},shk:{name:'Nuggets',v:FISHV},enc:{name:'Encornets'},sj:{name:'Saint-Jacques'},
+  mix:{name:'Mix Box',v:[{k:'formule',chips:true},{k:'seul'}]},sal:{name:'Saumon',salmon:true},pf:{name:'Petite frite'},gf:{name:'Grande frite'},
+  beer:{name:'Bière'},eau:{name:'Eau'},soda:{name:'Soda'},ft:{name:'Fever-Tree'}};
+const SALK={pain:'SANDWICH SAUMON',bqf:'SAUMON + FRITES',bq:'SAUMON SEUL'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(3,'0');
+const hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const SAL_SVG='<svg viewBox="0 0 48 48"><path d="M6 30c8-12 28-14 36-4-8 10-28 12-36 4z" fill="#f07fa5"/><g stroke="#fff" stroke-width="1.8" opacity=".8"><path d="M16 22l4 12M24 20l3 13M32 21l2 11"/></g><rect x="4" y="37" width="40" height="5" rx="2" fill="#8a5a3a"/></svg>';
+
+let PIN=ls.get('fc-cuisine-pin')||'',orders=[],known=null,fresh=new Set(),lastOk=0,alarmOn=false,alarmT=null,toastT=null;
+
+async function rpc(fn,args){
+  const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  if(!r.ok){const t=await r.text();throw new Error(t||r.status)}
+  const txt=await r.text();return txt?JSON.parse(txt):null;
+}
+
+/* ---------- Connexion ---------- */
+async function start(){
+  if(!PIN){showLogin();return}
+  try{const role=await rpc('fc_ping',{p_pin:PIN});if(role==='refuse'){PIN='';ls.set('fc-cuisine-pin','');showLogin('Ce code n’est plus valable.');return}}catch(e){}
+  $('#login').hidden=true;$('#tapgate').hidden=false;
+}
+function showLogin(msg){$('#app').hidden=true;$('#tapgate').hidden=true;$('#login').hidden=false;$('#err').textContent=msg||'';setTimeout(()=>$('#pin').focus(),50)}
+$('#loginform').addEventListener('submit',async e=>{e.preventDefault();const v=$('#pin').value.trim();if(!v){$('#err').textContent='Entrez le code cuisine.';return}
+  $('#err').textContent='Vérification…';
+  try{const role=await rpc('fc_ping',{p_pin:v});if(role==='refuse'){$('#err').textContent='Code incorrect.';return}PIN=v;ls.set('fc-cuisine-pin',v);start()}
+  catch(err){$('#err').textContent='Pas de connexion internet. Réessayez.'}});
+$('#go').onclick=()=>{unlockAudio();beep(1);$('#tapgate').hidden=true;$('#app').hidden=false;poll();setInterval(poll,3000);setInterval(render,30000);wake()};
+
+/* ---------- Ce qui concerne le saumon ---------- */
+const salLines=o=>(o.lines||[]).filter(l=>l.id==='sal'&&(l.b||0)>(o.salB??-1)&&(l.b||0)>o.doneB);
+const maxSalB=o=>Math.max(...salLines(o).map(l=>l.b||0));
+const pending=()=>orders.filter(o=>o.status==='prep'&&salLines(o).length).sort((a,b)=>a.t-b.t);
+
+async function poll(){
+  try{
+    const list=await rpc('fc_kitchen_list',{p_pin:PIN})||[];orders=list;
+    const keys=new Set(pending().map(o=>o.id+':'+maxSalB(o)));
+    if(known){let neu=0;keys.forEach(k=>{if(!known.has(k)){fresh.add(k.split(':')[0]);neu++}});if(neu)startAlarm()}
+    known=keys;lastOk=Date.now();render();
+  }catch(e){if(String(e.message).includes('code cuisine invalide')){PIN='';ls.set('fc-cuisine-pin','');showLogin('Ce code n’est plus valable.');return}}
+  const off=!lastOk||(Date.now()-lastOk)/1000>12,s=$('#sync');s.classList.toggle('off',off);s.querySelector('span').textContent=off?'Hors connexion':'En direct';
+}
+
+function opts(l){return (l.nosauce?'<span class="fb n">SANS SAUCE</span>':'')+(l.nosalade?'<span class="fb n">SANS SALADE</span>':'')+(l.apart?'<span class="fb sc">SAUCE À PART</span>':'')+(l.spicy?'<span class="fb n">SPICY</span>':'')
+  +((l.sauces&&l.sauces.length)?`<span class="fb sc">+ ${l.sauces.map(k=>k.toUpperCase()).join(' + ')}</span>`:'')}
+function others(o){
+  return (o.lines||[]).filter(l=>l.id!=='sal'&&(l.b||0)>o.doneB).map(l=>{const m=MENU[l.id];if(!m)return '';const v=m.v&&m.v.find(x=>x.k===l.variant);
+    return `${l.q}× ${esc(m.name)}${v&&v.chips?' + frites':''}`}).filter(Boolean).join(' · ');
+}
+function render(){
+  const list=pending();
+  const tot=list.reduce((s,o)=>s+salLines(o).reduce((a,l)=>a+l.q,0),0);
+  $('#total').innerHTML=tot?`<div class="total">${SAL_SVG}<b>${tot}</b><span>saumon${tot>1?'s':''} à préparer</span></div>`:'';
+  $('#list').innerHTML=list.map(o=>{
+    const age=Math.floor((Date.now()-o.t)/60000),add=(o.salB??-1)>=0||o.doneB>=0,oth=others(o);
+    return `<article class="card ${fresh.has(o.id)?'fresh':''}">
+      <div class="top"><span class="n">${pad(o.n)}</span>${o.pager?`<span class="pager">Bip ${esc(o.pager)}</span>`:''}${add?'<span class="tag">AJOUT</span>':''}<span class="age ${age>=10?'late':''}">${hm(o.t)} · ${age} min</span></div>
+      <div class="sal">${salLines(o).map(l=>`<div>${SAL_SVG}${l.q}× ${SALK[l.variant]||'SAUMON'} ${opts(l)}</div>`).join('')}</div>
+      ${oth?`<div class="also"><b>Avec la commande :</b> ${oth}</div>`:''}
+      <button class="send" data-send="${o.id}">Saumon prêt · envoyer</button></article>`}).join('');
+  fresh.clear();
+  $('#empty').hidden=list.length>0;
+  const sent=orders.filter(o=>o.status!=='done'&&(o.salB??-1)>=0&&!salLines(o).length&&o.salAt).sort((a,b)=>new Date(b.salAt)-new Date(a.salAt)).slice(0,6);
+  $('#sent').innerHTML=sent.length?'<h2>Envoyés</h2>'+sent.map(o=>`<div class="srow"><b>${pad(o.n)}</b><span>${hm(o.salAt)}${o.status==='ready'?' · commande terminée':' · en attente de retrait'}</span><button class="mini" data-back="${o.id}">Annuler</button></div>`).join(''):'';
+}
+
+/* ---------- Actions ---------- */
+async function setSal(o,b){const prev=o.salB??-1;o.salB=b;o.salAt=b>=0?new Date().toISOString():null;render();
+  try{await rpc('fc_salmon_done',{p_pin:PIN,p_id:o.id,p_sal_b:b})}catch(e){o.salB=prev;render();toast('Pas envoyé : vérifiez la connexion.');throw e}return prev}
+$('#list').addEventListener('click',async e=>{const b=e.target.closest('[data-send]');if(!b)return;const o=orders.find(x=>x.id===b.dataset.send);if(!o)return;
+  b.disabled=true;stopAlarm();
+  try{const prev=await setSal(o,maxSalB(o));known.delete(o.id+':'+maxSalB(o));toast(`Saumon ${pad(o.n)} envoyé`,async()=>{await setSal(o,prev)})}catch(e){b.disabled=false}});
+$('#sent').addEventListener('click',async e=>{const b=e.target.closest('[data-back]');if(!b)return;const o=orders.find(x=>x.id===b.dataset.back);if(!o)return;
+  const prev=(o.lines||[]).filter(l=>l.id==='sal'&&(l.b||0)<(o.salB)).map(l=>l.b||0);try{await setSal(o,prev.length?Math.max(...prev):-1)}catch(e){}});
+function toast(m,undo){clearTimeout(toastT);document.querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast';
+  d.innerHTML=`<span>${esc(m)}</span>${undo?'<button>Annuler</button>':''}`;document.body.appendChild(d);
+  if(undo)d.querySelector('button').onclick=()=>{d.remove();undo()};toastT=setTimeout(()=>d.remove(),8000)}
+
+/* ---------- Bip (répété jusqu'à ce qu'on touche l'écran) ---------- */
+let actx;
+function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
+function beep(n=3){if(!actx)return;try{actx.resume();for(let i=0;i<n;i++){const t=i*0.22,o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=i%2?1320:990;
+  g.gain.setValueAtTime(0.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(0.35,actx.currentTime+t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+t+0.18);
+  o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+0.2)}}catch(e){}}
+function startAlarm(){const o=pending()[pending().length-1];
+  $('#layer').innerHTML=`<div class="alarm" id="alarm" role="alertdialog"><small>Nouveau saumon</small><b>${pad(o?o.n:0)}</b><span>Toucher pour voir</span></div>`;
+  $('#alarm').onclick=stopAlarm;if(alarmOn)return;alarmOn=true;beep(4);alarmT=setInterval(()=>beep(4),4000)}
+function stopAlarm(){alarmOn=false;clearInterval(alarmT);$('#layer').innerHTML=''}
+let wl;async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('#app').hidden){wake();unlockAudio();poll()}});
+document.addEventListener('click',()=>{wake();unlockAudio()},{passive:true});
+
+start();
+
+const APP_V='2026-12-06a';
+async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
+  if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
+setInterval(checkUpdate,120000);
+</script>
+</body>
+</html>
