@@ -850,8 +850,8 @@ function byPoste(o,batch){
     const served=batch==null&&o.status==='prep'&&(l.b||0)<=o.doneB, isAdd=(l.b||0)>0;
     const tag=x=>`<span class="${served?'served':''}">${isAdd&&!served?'<span class="addtag">AJOUT</span>':''}${x}</span>`;
     const push=(k,x)=>P[k].push(tag(x));
-    if(m.mix)push('fry',`${l.q}× MIX BOX${v&&!v.chips?' (sans frites)':''}${sp}`);
-    else if(m.poste==='fry'){const fc=m.v&&v&&v.chips;push('fry',m.v?`${l.q}× Fish &amp; chips ${esc(m.name)} ${fc?'COMPLET':'SEUL'}${fc&&l.cheddar?' + CHEDDAR':''}${sp}`:`${l.q}× ${esc(m.name)}${sp}`)}
+    if(m.mix)push('fry',`${l.q}× MIX BOX${v&&!v.chips?' SANS FRITE':''}${sp}`);
+    else if(m.poste==='fry'){const fc=m.v&&v&&v.chips;push('fry',m.v?(fc?`${l.q}× FISH &amp; CHIPS ${esc(m.name.toUpperCase())}${l.cheddar?' + CHEDDAR':''}${sp}`:`${l.q}× ${esc(m.name.toUpperCase())} SEUL SANS FRITE${sp}`):`${l.q}× ${esc(m.name.toUpperCase())}${sp}`)}
     else if(m.poste==='salmon')push('salmon',`${l.q}× Saumon — ${esc(v?v.label:'')}${sp}`);
     else if(m.poste==='chips')push('chips',`${l.q}× ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}${sp}`);
     else push('bar',`${l.q}× ${esc(m.name)}${v?' · '+esc(v.label):''}`);
