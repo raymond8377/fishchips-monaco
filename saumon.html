@@ -109,7 +109,7 @@ const FISHV=[{k:'formule',chips:true},{k:'seul'}];
 const MENU={cab:{name:'Fish cabillaud',v:FISHV},aig:{name:'Aiguillettes',v:FISHV},shk:{name:'Nuggets',v:FISHV},enc:{name:'Encornets'},sj:{name:'Saint-Jacques'},
   mix:{name:'Mix Box',v:[{k:'formule',chips:true},{k:'seul'}]},sal:{name:'Saumon',salmon:true},pf:{name:'Petite frite'},gf:{name:'Grande frite'},
   beer:{name:'Bière'},eau:{name:'Eau'},soda:{name:'Soda'},ft:{name:'Fever-Tree'}};
-const SALK={pain:'SANDWICH SAUMON',bqf:'SAUMON + FRITES',bq:'SAUMON SEUL'};
+const SALK={pain:'SANDWICH SAUMON',bqf:'BARQUETTE SAUMON',bq:'BARQUETTE SAUMON'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=n=>String(n).padStart(3,'0');
@@ -164,11 +164,10 @@ function render(){
   const tot=list.reduce((s,o)=>s+salLines(o).reduce((a,l)=>a+l.q,0),0);
   $('#total').innerHTML=tot?`<div class="total">${SAL_SVG}<b>${tot}</b><span>saumon${tot>1?'s':''} à préparer</span></div>`:'';
   $('#list').innerHTML=list.map(o=>{
-    const age=Math.floor((Date.now()-o.t)/60000),add=(o.salB??-1)>=0||o.doneB>=0,oth=others(o);
+    const age=Math.floor((Date.now()-o.t)/60000),add=(o.salB??-1)>=0||o.doneB>=0;
     return `<article class="card ${fresh.has(o.id)?'fresh':''}">
       <div class="top"><span class="n">${pad(o.n)}</span>${o.pager?`<span class="pager">Bip ${esc(o.pager)}</span>`:''}${add?'<span class="tag">AJOUT</span>':''}<span class="age ${age>=10?'late':''}">${hm(o.t)} · ${age} min</span></div>
       <div class="sal">${salLines(o).map(l=>`<div>${SAL_SVG}${l.q}× ${SALK[l.variant]||'SAUMON'} ${opts(l)}</div>`).join('')}</div>
-      ${oth?`<div class="also"><b>Avec la commande :</b> ${oth}</div>`:''}
       <button class="send" data-send="${o.id}">Saumon prêt · envoyer</button></article>`}).join('');
   fresh.clear();
   $('#empty').hidden=list.length>0;
@@ -205,7 +204,7 @@ document.addEventListener('click',()=>{wake();unlockAudio()},{passive:true});
 
 start();
 
-const APP_V='2026-12-06a';
+const APP_V='2026-12-06b';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setInterval(checkUpdate,120000);

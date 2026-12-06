@@ -251,7 +251,7 @@ const KNAME={cab:['FISH COMPLET','FISH'],shk:['NUGGETS COMPLET','NUGGETS'],aig:[
 function byPoste(o){
   const P={fry:[],salmon:[],chips:[],bar:[]};
   (o.lines||[]).forEach(l=>{const m=MENU[l.id];if(!m)return;const v=m.v&&m.v.find(x=>x.k===l.variant);
-    const served=o.status==='prep'&&(l.b||0)<=o.doneB,isAdd=(l.b||0)>0;
+    const served=o.status==='prep'&&((l.b||0)<=o.doneB||(m.poste!=='salmon'&&(l.b||0)<=(o.cuiB??-1))),isAdd=(l.b||0)>0;
     const push=(k,html)=>P[k].push(`<div class="${served?'served':''}">${isAdd&&!served?'<span class="addtag">AJOUT</span>':''}${html}</div>`);
     const sp=(l.spicy?' <span class="hot">SPICY</span>':'')+(l.nosauce?` <span class="fb n">${m.poste==='salmon'?'SANS SAUCE':'SANS TARTARE'}</span>`:'')+(l.nocitron?' <span class="fb n">SANS CITRON</span>':'')+(l.nosalade?' <span class="fb n">SANS SALADE</span>':'')+(l.apart?' <span class="fb sc">SAUCE À PART</span>':'')+((l.sauces&&l.sauces.length)?` <span class="fb sc">+ ${l.sauces.map(k=>({ketchup:'KETCHUP',mayo:'MAYO',moutarde:'MOUTARDE'}[k]||k)).join(' + ')}</span>`:'');
     if(m.mix)push('fry',`${pics('mix',v?!!v.chips:null)}${l.q}× ${KNAME.mix[v&&!v.chips?1:0]}${sp}`);
@@ -264,6 +264,8 @@ function byPoste(o){
 }
 /* Saumon : toutes les lignes saumon encore à servir ont été envoyées par le poste saumon */
 const salPend=o=>(o.lines||[]).filter(l=>l.id==='sal'&&(l.b||0)>o.doneB);
+const salWait=o=>{const L=salPend(o);return L.some(l=>(l.b||0)>(o.salB??-1))};
+const cuiDone=o=>o.status==='prep'&&(o.cuiB??-1)>=0&&(o.cuiB)>=Math.max(o.doneB,...(o.lines||[]).filter(l=>l.id!=='sal'||l.variant==='bqf').map(l=>l.b||0))&&salWait(o);
 const salReady=o=>{const L=salPend(o);return L.length>0&&L.every(l=>(l.b||0)<=(o.salB??-1))};
 let salKnown=null;
 const has=(o,k)=>k==='all'||byPoste(o)[k].length>0;
@@ -278,8 +280,10 @@ const TODO=[['cab','fry','Fish'],['aig','fry','Aiguillettes'],['shk','fry','Nugg
 function renderTodo(){
   const n={};const add=(k,q)=>{n[k]=(n[k]||0)+q};
   orders.filter(o=>o.status==='prep').forEach(o=>(o.lines||[]).forEach(l=>{
-    if((l.b||0)<=o.doneB)return;const m=MENU[l.id];if(!m||m.poste==='bar')return;if(m.poste==='salmon'&&(l.b||0)<=(o.salB??-1))return;
-    add(l.id,l.q);const v=m.v&&m.v.find(x=>x.k===l.variant);if(v&&v.chips)add('ff',l.q)}));
+    const b=l.b||0;if(b<=o.doneB)return;const m=MENU[l.id];if(!m||m.poste==='bar')return;const v=m.v&&m.v.find(x=>x.k===l.variant);
+    const cui=b<=(o.cuiB??-1);
+    if(m.poste==='salmon'){if(b>(o.salB??-1))add(l.id,l.q);if(v&&v.chips&&!cui)add('ff',l.q);return}
+    if(cui)return;add(l.id,l.q);if(v&&v.chips)add('ff',l.q)}));
   const tiles=TODO.filter(([k,p])=>n[k]&&(filter==='all'||filter===p))
     .map(([k,p,lab])=>`<div class="tile" style="--c:${POSTES[p].c}">${k==='ff'?FRY_SVG:ICON[k]}<b>${n[k]}</b><span>${lab}</span></div>`).join('');
   $('#todo').innerHTML=tiles?`<h2>À préparer en tout</h2>${tiles}`:'';
@@ -300,7 +304,7 @@ function render(){
       <div class="top"><span class="n">${pad(o.n)}</span>${o.pager?`<span class="pager">Bipeur ${esc(o.pager)}</span>`:''}${isAdd?'<span class="tag">AJOUT</span>':''}
         <span class="age ${age>=10?'late':''}">${hm(last)} · ${age} min</span></div>
       ${blocks}
-      <button class="done-btn" data-done="${o.id}">Terminée</button></article>`}).join('');
+      ${cuiDone(o)?`<button class="done-btn" data-undo="${o.id}" style="background:var(--surface-2);color:var(--salmon);border:2px dashed var(--salmon)">✓ Cuisine prête · attente du saumon</button>`:`<button class="done-btn" data-done="${o.id}">Terminée</button>`}</article>`}).join('');
   fresh.clear();
   $('#empty').hidden=prep.length>0;
 }
@@ -313,8 +317,14 @@ async function setStatus(o,status,doneB){
   catch(e){o.status=prev.status;o.doneB=prev.doneB;render();toastErr('Pas enregistré : vérifiez la connexion et réessayez.');throw e}
   return prev;
 }
-$('#grid').addEventListener('click',async e=>{const b=e.target.closest('[data-done]');if(!b)return;const o=orders.find(x=>x.id===b.dataset.done);if(!o)return;
+$('#grid').addEventListener('click',async e=>{
+  const u=e.target.closest('[data-undo]');if(u){const o=orders.find(x=>x.id===u.dataset.undo);if(!o)return;const was=o.cuiB;o.cuiB=-1;render();
+    try{await rpc('fc_set_status',{p_pin:PIN,p_id:o.id,p_status:'prep',p_done_b:o.doneB})}catch(err){o.cuiB=was;render();toastErr('Pas enregistré : vérifiez la connexion.')}return}
+  const b=e.target.closest('[data-done]');if(!b)return;const o=orders.find(x=>x.id===b.dataset.done);if(!o)return;
   b.disabled=true;
+  /* Saumon pas encore envoyé : la cuisine a fini sa partie, la commande attend le saumon (un seul bip à la fin) */
+  if(salWait(o)){const was=o.cuiB;o.cuiB=o.batches;render();
+    try{await rpc('fc_set_status',{p_pin:PIN,p_id:o.id,p_status:'ready',p_done_b:o.batches})}catch(err){o.cuiB=was;render();toastErr('Pas enregistré : vérifiez la connexion.')}return}
   try{const prev=await setStatus(o,'ready',o.batches);showCall(o);showUndo(o,prev)}catch(e){b.disabled=false}});
 $('#ready').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const o=orders.find(x=>x.id===b.dataset.r);if(o)reopen(o)});
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;ls.set('fc-cuisine-filter',filter);render()});
@@ -372,7 +382,7 @@ document.addEventListener('click',wake,{passive:true});
 start();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-06a';
+const APP_V='2026-12-06b';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});

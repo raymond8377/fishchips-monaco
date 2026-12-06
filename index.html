@@ -1049,7 +1049,7 @@ async function pull(){
       /* Saumon envoyé par le poste saumon alors que la commande attend encore autre chose : prévenir qu'il faut aller le chercher */
       if(salB!==(o.salB??-1)){const was=o.salB??-1;o.salB=salB;ch=true;
         const L=(o.lines||[]).filter(l=>l.id==='sal'&&(l.b||0)>o.doneB);
-        if(r.status==='prep'&&salB>was&&L.length&&L.every(l=>(l.b||0)<=salB))bipAdd(o,true)}});
+        }});
     if(ch){save();updateBadge();renderObar();if(view==='cuisine'&&!$('#layer').innerHTML)renderKitchen()}
     lastOk=Date.now();syncErr='';
   }catch(e){syncErr=String(e.message).includes('invalide')?'pin':'net'}
@@ -1090,7 +1090,7 @@ setInterval(remindCheck,20000);setTimeout(remindCheck,3000);
 /* File des bips : gardée en mémoire même si la caisse se recharge, une alerte ne part que sur « Bipé » */
 const BIPQ=(()=>{try{return JSON.parse(localStorage.getItem('fc-bipq')||'[]')}catch(e){return []}})();let bipSnd;
 const bipSave=()=>{try{localStorage.setItem('fc-bipq',JSON.stringify(BIPQ))}catch(e){}};
-function bipAdd(o,sal){if(BIPQ.some(x=>x.id===o.id&&!!x.sal===!!sal))return;BIPQ.push({id:o.id,n:o.n,pager:o.pager,sal:!!sal});bipSave();bipShow()}
+function bipAdd(o,sal){for(let i=BIPQ.length-1;i>=0;i--)if(BIPQ[i].id===o.id&&BIPQ[i].sal)BIPQ.splice(i,1);if(BIPQ.some(x=>x.id===o.id&&!!x.sal===!!sal))return;BIPQ.push({id:o.id,n:o.n,pager:o.pager,sal:!!sal});bipSave();bipShow()}
 function bipTone(){try{const C=window.AudioContext||window.webkitAudioContext;const a=bipSnd||(bipSnd=new C());
   [0,.25,.5].forEach(d=>{const g=a.createGain(),os=a.createOscillator();os.frequency.value=1046;g.gain.value=.25;os.connect(g);g.connect(a.destination);os.start(a.currentTime+d);os.stop(a.currentTime+d+.15)})}catch(e){}
   try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
@@ -1103,7 +1103,7 @@ function bipShow(){const el=$('#bip');if(!BIPQ.length){el.hidden=true;el.innerHT
   el.innerHTML=`<div class="bc"${b.sal?' style="border:6px solid #f283a6"':''}><div class="bl"${b.sal?' style="color:#c2185b"':''}>${head}</div>
     <div class="bbig">${b.pager?`<div><small>Bipeur</small><b>${esc(String(b.pager))}</b></div>`:''}<div><small>Commande</small><b>${pad(b.n)}</b></div></div>
     <div class="bitems">${bipItems(b)}</div>
-    <div class="bo">${b.sal?'Ne bipez pas encore : le reste est en cuisine':b.pager?'Appuyez sur le bipeur puis validez':'Appelez le client puis validez'}</div>
+    ${!b.sal&&(S.orders.find(x=>x.id===b.id)?.lines||[]).some(l=>l.id==='sal')?'<div class="bo" style="color:#c2185b;font-weight:800;font-size:19px;margin-bottom:8px">🐟 Récupérez le saumon au poste saumon</div>':''}<div class="bo">${b.sal?'Ne bipez pas encore : le reste est en cuisine':b.pager?'Appuyez sur le bipeur puis validez':'Appelez le client puis validez'}</div>
     ${more?`<div class="bq">+ ${more} autre${more>1?'s':''} en attente</div>`:''}<button type="button" id="bipok">${b.sal?'✓ Saumon récupéré':b.pager?'✓ Bipé':'✓ Appelé'}</button></div>`;
   el.hidden=false;$('#bipok').onclick=()=>{BIPQ.shift();bipSave();bipShow()};
   bipTone();clearInterval(bipRep);bipRep=setInterval(bipTone,8000)}
@@ -1125,7 +1125,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderCatalog();renderCart();updateBadge();syncUI();flush();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-06b';
+const APP_V='2026-12-06c';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
