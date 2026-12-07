@@ -573,7 +573,7 @@ function openItem(m){
       ${hasOpts?`<div><div class="lbl">${m.cup?'Eco Cup':(isFC||m.poste==='salmon')?'Modifier':'Suppléments'}</div><div class="opts" style="margin-top:6px">
         ${isFC?`<button class="opt big" data-seul aria-pressed="${st.variant==='seul'}">${ico(m.mix?'box':'fish')}${m.mix?'Box seule (sans frites)':'Poisson seul (sans frites)'}</button>`:''}
         ${noLbl?`<button class="opt" data-o="nosauce" aria-pressed="${st.nosauce}">🚫 ${noLbl}</button>`:''}
-        ${m.poste==='salmon'?`<button class="opt" data-o="nosalade" aria-pressed="${st.nosalade}">🥬 Sans salade</button><button class="opt" data-o="apart" aria-pressed="${st.apart}">🥣 Sauce à part</button>`:''}
+        ${m.poste==='salmon'?`<button class="opt" data-o="nosalade" aria-pressed="${st.nosalade}">🥬 Sans salade</button><button class="opt" data-o="apart" aria-pressed="${st.apart}">🥣 Sauce séparée</button>`:''}
         ${m.poste==='fry'?`<button class="opt" data-o="nocitron" aria-pressed="${st.nocitron}">🍋 Sans citron</button>`:''}
         ${food?`<button class="opt" data-o="tartex" aria-pressed="${st.tartex}">🥣 Sauce tartare en plus +${eur(price('tartex')||0)}</button>`:''}
         ${m.spicy?`<button class="opt" data-o="spicy" aria-pressed="${st.spicy}">${ico('chili')}Spicy +${eur(price('spicy'))}</button>`:''}
@@ -602,7 +602,7 @@ function openItem(m){
 function lineUnit(l){const m=M(l.id);if(m.deposit)return m.deposit*price('cup');
   return price(pkey(l.id,l.variant))+(l.spicy?price('spicy'):0)+(l.cheddar?price('cheddar'):0)+(l.tartex?(price('tartex')||0):0)}
 function lineLabel(l){const m=M(l.id);const v=vOf(m,l.variant);return m.name+(v?' · '+v.label:'')}
-function lineOpts(l){return [(l.mix&&l.mix.length)?l.mix.map(k=>MIXC.find(c=>c.k===k).label).join(', '):'',l.nosauce&&(M(l.id).poste==='salmon'?'Sans sauce':'Sans sauce tartare'),l.nocitron&&'Sans citron',l.nosalade&&'Sans salade',l.apart&&'Sauce à part',l.tartex&&'+ Tartare',(l.sauces&&l.sauces.length)?l.sauces.map(k=>(SAUCES.find(s=>s.k===k)||{label:k}).label).join(' + '):'',l.spicy&&'Spicy',l.cheddar&&'Cheddar'].filter(Boolean).join(' · ')}
+function lineOpts(l){return [(l.mix&&l.mix.length)?l.mix.map(k=>MIXC.find(c=>c.k===k).label).join(', '):'',l.nosauce&&(M(l.id).poste==='salmon'?'Sans sauce':'Sans sauce tartare'),l.nocitron&&'Sans citron',l.nosalade&&'Sans salade',l.apart&&'Sauce séparée',l.tartex&&'+ Tartare',(l.sauces&&l.sauces.length)?l.sauces.map(k=>(SAUCES.find(s=>s.k===k)||{label:k}).label).join(' + '):'',l.spicy&&'Spicy',l.cheddar&&'Cheddar'].filter(Boolean).join(' · ')}
 function addLine(m,o,q,silent){
   const mix=(o.mix||[]).slice().sort();
   const sauces=(o.sauces||[]).slice().sort();
@@ -891,7 +891,7 @@ function finish(mode,given,pager){
 function byPoste(o,batch){
   const P={fry:[],salmon:[],chips:[],bar:[]};
   const lines=o.lines.filter(l=>batch==null||(l.b||0)===batch);
-  lines.forEach(l=>{const m=M(l.id);if(!m||!m.poste)return;const v=vOf(m,l.variant);const sp=(l.spicy?' — SPICY':'')+(l.nosauce?(m.poste==='salmon'?' — SANS SAUCE':' — SANS TARTARE'):'')+(l.nocitron?' — SANS CITRON':'')+(l.nosalade?' — SANS SALADE':'')+(l.apart?' — SAUCE A PART':'')+(l.tartex?' — + TARTARE':'')+((l.sauces&&l.sauces.length)?' — + '+l.sauces.map(k=>({bbq:'BARBECUE',samourai:'SAMOURAI'}[k]||k.toUpperCase())).join(' + '):'');
+  lines.forEach(l=>{const m=M(l.id);if(!m||!m.poste)return;const v=vOf(m,l.variant);const sp=(l.spicy?' — SPICY':'')+(l.nosauce?(m.poste==='salmon'?' — SANS SAUCE':' — SANS TARTARE'):'')+(l.nocitron?' — SANS CITRON':'')+(l.nosalade?' — SANS SALADE':'')+(l.apart?' — SAUCE SEPAREE':'')+(l.tartex?' — + TARTARE':'')+((l.sauces&&l.sauces.length)?' — + '+l.sauces.map(k=>({bbq:'BARBECUE',samourai:'SAMOURAI'}[k]||k.toUpperCase())).join(' + '):'');
     const served=batch==null&&o.status==='prep'&&(l.b||0)<=o.doneB, isAdd=(l.b||0)>0;
     const tag=x=>`<span class="${served?'served':''}">${isAdd&&!served?'<span class="addtag">AJOUT</span>':''}${x}</span>`;
     const push=(k,x)=>P[k].push(tag(x));
