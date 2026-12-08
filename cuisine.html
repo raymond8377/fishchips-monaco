@@ -174,7 +174,7 @@ const MIXV=[{k:'formule',label:'Avec frites',chips:true},{k:'seul',label:'Sans f
 const SALV=[{k:'pain',label:'En pain'},{k:'bqf',label:'Barquette + frites',chips:true},{k:'bq',label:'Barquette'}];
 const MIXC={nug:'Nuggets / chunks de colin',aig:'Aiguillettes de colin',enc:'Encornets',sj:'Saint-Jacques'};
 const MENU={cab:{name:'Cabillaud',poste:'fry',v:FISHV},aig:{name:'Aiguillettes de colin',poste:'fry',v:FISHV},shk:{name:'Shunk de colin',poste:'fry',v:FISHV},
-  enc:{name:'Encornets',poste:'fry'},sj:{name:'Saint-Jacques',poste:'fry'},mix:{name:'Mix Box',poste:'fry',v:MIXV,mix:true},
+  enc:{name:'Calamars',poste:'fry',v:FISHV},sj:{name:'Saint-Jacques',poste:'fry'},mix:{name:'Mix Box',poste:'fry',v:MIXV,mix:true},
   sal:{name:'Saumon planche',poste:'salmon',v:SALV},pf:{name:'Petite frite',poste:'chips'},gf:{name:'Grande frite',poste:'chips'},
   beer:{name:'Bière',poste:'bar',v:[{k:'p',label:'Petite'},{k:'g',label:'Grande'}]},eau:{name:'Eau',poste:'bar'},soda:{name:'Soda',poste:'bar'},ft:{name:'Fever-Tree',poste:'bar'}};
 const $=s=>document.querySelector(s);
@@ -247,7 +247,7 @@ const NOFRY_SVG=S('<g opacity=".5">'+FRYG+'</g><circle cx="24" cy="24" r="20" fi
 const FB=c=>c?`<span class="fb y">${FRY_SVG} + FRITE</span>`:`<span class="fb n">${NOFRY_SVG} SANS FRITE</span>`;
 const pics=(id,chips)=>`<span class="pics">${ICON[id]||''}${chips===true?FRY_SVG:chips===false?NOFRY_SVG:''}</span>`;
 const SALK={pain:'SANDWICH SAUMON',bqf:'SAUMON FRITES COMPLET',bq:'SAUMON SEUL'};
-const KNAME={cab:['FISH COMPLET','FISH'],shk:['NUGGETS COMPLET','NUGGETS'],aig:['AIGUILLETTES COMPLET','AIGUILLETTES SEUL'],mix:['MIX BOX COMPLET','MIX BOX SEUL']};
+const KNAME={enc:['CALAMAR COMPLET','CALAMAR'],cab:['FISH COMPLET','FISH'],shk:['NUGGETS COMPLET','NUGGETS'],aig:['AIGUILLETTES COMPLET','AIGUILLETTES SEUL'],mix:['MIX BOX COMPLET','MIX BOX SEUL']};
 function byPoste(o){
   const P={fry:[],salmon:[],chips:[],bar:[]};
   (o.lines||[]).forEach(l=>{const m=MENU[l.id];if(!m)return;const v=m.v&&m.v.find(x=>x.k===l.variant);
@@ -275,7 +275,7 @@ function renderFilters(){
     return `<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${k==='all'?'Tout':`<i class="dot" style="background:${POSTES[k].c}"></i>${POSTES[k].name}`} · ${n}</button>`}).join('');
 }
 /* Total à cuire : pièces encore à préparer, toutes commandes en cours confondues */
-const TODO=[['cab','fry','Fish'],['aig','fry','Aiguillettes'],['shk','fry','Nuggets'],['enc','fry','Encornets'],['sj','fry','St-Jacques'],['mix','fry','Mix Box'],
+const TODO=[['cab','fry','Fish'],['aig','fry','Aiguillettes'],['shk','fry','Nuggets'],['enc','fry','Calamars'],['sj','fry','St-Jacques'],['mix','fry','Mix Box'],
   ['sal','salmon','Saumon'],['ff','chips','Frites des fish & chips'],['gf','chips','Grande frite'],['pf','chips','Petite frite']];
 function renderTodo(){
   const n={};const add=(k,q)=>{n[k]=(n[k]||0)+q};
