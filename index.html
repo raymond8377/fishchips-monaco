@@ -731,6 +731,13 @@ const peur=n=>noAcc(eur(n));
 /* Ticket cuisine imprimé (au-dessus du ticket client, coupé entre les deux) */
 const unhtml=x=>String(x).replace(/<br>/g,' : ').replace(/<span class="addtag">AJOUT<\/span>/g,'AJOUT ').replace(/<small[^>]*>\(.*?\)<\/small>/g,'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
 
+
+/* Logo imprimé sur le ticket client (chargé au démarrage, converti en points noirs pour l'imprimante) */
+let LOGO_IMG=null,LOGO_RASTER=null;
+(function(){const im=new Image();im.onload=()=>{LOGO_IMG=im;try{const Wd=384,Hd=Math.round(im.height*Wd/im.width),cv=document.createElement('canvas');cv.width=Wd;cv.height=Hd;const c=cv.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,Wd,Hd);c.drawImage(im,0,0,Wd,Hd);const d=c.getImageData(0,0,Wd,Hd).data,wb=Wd/8,out=[29,118,48,0,wb&255,wb>>8,Hd&255,Hd>>8];
+  for(let y=0;y<Hd;y++)for(let xb=0;xb<wb;xb++){let byte=0;for(let bit=0;bit<8;bit++){const i=(y*Wd+xb*8+bit)*4;if(d[i]<140)byte|=128>>bit}out.push(byte)}LOGO_RASTER=out}catch(e){}};im.src='assets/logo-ticket.png'})();
+
 /* Frite barrée (pour « sans frite » sur les tickets cuisine) */
 function drawNoFry(c,x,y,s){c.save();c.translate(x,y);c.scale(s/48,s/48);c.fillStyle='#000';c.strokeStyle='#000';
   c.save();c.translate(24,25);c.scale(.58,.58);c.translate(-24,-24);
@@ -766,7 +773,7 @@ function escposTicket(o,batch){
   const row=(l,r)=>{l=noAcc(l);r=noAcc(r);const sp=W-r.length;if(l.length>sp-1){const w=[];let cur='';l.split(' ').forEach(x=>{if((cur+' '+x).trim().length>sp-1){w.push(cur);cur=x}else cur=(cur+' '+x).trim()});w.push(cur);w.forEach((s,i)=>{T(i===w.length-1?s.padEnd(sp)+r:s);NL()})}else{T(l.padEnd(sp)+r);NL()}};
   const line=()=>{T('-'.repeat(W));NL()};
   const d=new Date(o.t);
-  C(27,64);C(27,97,1);C(27,69,1);C(29,33,17);T('FISH & CHIPS');NL();C(29,33,0);C(27,69,0);T('Monaco - Marche de Noel');NL();
+  C(27,64);C(27,97,1);if(LOGO_RASTER){B.push(...LOGO_RASTER);NL()}else{C(27,69,1);C(29,33,17);T('FISH & CHIPS');NL();C(29,33,0);C(27,69,0);T('Monaco - Marche de Noel');NL()}
   T(d.toLocaleDateString('fr-FR')+'  '+hm(o.t));NL();line();
   if(o.n){T(o.isAdd?'AJOUT A LA COMMANDE':'VOTRE COMMANDE');NL();C(29,33,51);C(27,69,1);T(pad(o.n));NL();C(29,33,0);C(27,69,0);
     if(o.pager){C(27,69,1);C(29,66,1);C(29,33,34);T(' BIPEUR '+o.pager+' ');NL();C(29,33,0);C(29,66,0);C(27,69,0)}}
@@ -816,7 +823,7 @@ function imgTicket(o,batch){
     wrap(l,W-2*P-rw).forEach(s=>{c.fillText(s,P,y);y+=sz*1.25})};
   const hr=()=>{y+=6;c.setLineDash([8,6]);c.lineWidth=2;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();c.setLineDash([]);y+=12};
   const d=new Date(o.t);
-  ctr('FISH & CHIPS',40,true);ctr('Monaco · Marché de Noël',24);ctr(d.toLocaleDateString('fr-FR')+' · '+hm(o.t),24);hr();
+  if(LOGO_IMG){const lw=360,lh=Math.round(LOGO_IMG.height*lw/LOGO_IMG.width);c.drawImage(LOGO_IMG,(W-lw)/2,y,lw,lh);y+=lh+8}else{ctr('FISH & CHIPS',40,true);ctr('Monaco · Marché de Noël',24)}ctr(d.toLocaleDateString('fr-FR')+' · '+hm(o.t),24);hr();
   if(o.n){ctr(o.isAdd?'AJOUT À LA COMMANDE':'VOTRE COMMANDE',26);ctr(pad(o.n),130,true);
     if(o.pager){y+=4;c.fillStyle='#000';c.fillRect(60,y-4,W-120,66);c.fillStyle='#fff';ctr('BIPEUR '+o.pager,52,true);c.fillStyle='#000';y+=10}}
   else ctr(o.total<0?'REMBOURSEMENT':'REÇU',30,true);
