@@ -773,7 +773,7 @@ function escposTicket(o,batch){
   const row=(l,r)=>{l=noAcc(l);r=noAcc(r);const sp=W-r.length;if(l.length>sp-1){const w=[];let cur='';l.split(' ').forEach(x=>{if((cur+' '+x).trim().length>sp-1){w.push(cur);cur=x}else cur=(cur+' '+x).trim()});w.push(cur);w.forEach((s,i)=>{T(i===w.length-1?s.padEnd(sp)+r:s);NL()})}else{T(l.padEnd(sp)+r);NL()}};
   const line=()=>{T('-'.repeat(W));NL()};
   const d=new Date(o.t);
-  C(27,64);C(27,97,1);if(LOGO_RASTER){B.push(...LOGO_RASTER);NL()}else{C(27,69,1);C(29,33,17);T('FISH & CHIPS');NL();C(29,33,0);C(27,69,0);T('Monaco - Marche de Noel');NL()}
+  C(27,64);C(27,97,1);if(LOGO_RASTER){B.push(...LOGO_RASTER);NL();T('& Saumon a la flamme');NL()}else{C(27,69,1);C(29,33,17);T('FISH & CHIPS');NL();C(29,33,0);C(27,69,0);T('Monaco - Marche de Noel');NL();T('& Saumon a la flamme');NL()}
   T(d.toLocaleDateString('fr-FR')+'  '+hm(o.t));NL();line();
   if(o.n){T(o.isAdd?'AJOUT A LA COMMANDE':'VOTRE COMMANDE');NL();C(29,33,51);C(27,69,1);T(pad(o.n));NL();C(29,33,0);C(27,69,0);
     if(o.pager){C(27,69,1);C(29,66,1);C(29,33,34);T(' BIPEUR '+o.pager+' ');NL();C(29,33,0);C(29,66,0);C(27,69,0)}}
@@ -823,7 +823,7 @@ function imgTicket(o,batch){
     wrap(l,W-2*P-rw).forEach(s=>{c.fillText(s,P,y);y+=sz*1.25})};
   const hr=()=>{y+=6;c.setLineDash([8,6]);c.lineWidth=2;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();c.setLineDash([]);y+=12};
   const d=new Date(o.t);
-  if(LOGO_IMG){const lw=360,lh=Math.round(LOGO_IMG.height*lw/LOGO_IMG.width);c.drawImage(LOGO_IMG,(W-lw)/2,y,lw,lh);y+=lh+8}else{ctr('FISH & CHIPS',40,true);ctr('Monaco · Marché de Noël',24)}ctr(d.toLocaleDateString('fr-FR')+' · '+hm(o.t),24);hr();
+  if(LOGO_IMG){const lw=360,lh=Math.round(LOGO_IMG.height*lw/LOGO_IMG.width);c.drawImage(LOGO_IMG,(W-lw)/2,y,lw,lh);y+=lh+4;ctr('& Saumon à la flamme',22);y+=4}else{ctr('FISH & CHIPS',40,true);ctr('Monaco · Marché de Noël',24)}ctr(d.toLocaleDateString('fr-FR')+' · '+hm(o.t),24);hr();
   if(o.n){ctr(o.isAdd?'AJOUT À LA COMMANDE':'VOTRE COMMANDE',26);ctr(pad(o.n),130,true);
     if(o.pager){y+=4;c.fillStyle='#000';c.fillRect(60,y-4,W-120,66);c.fillStyle='#fff';ctr('BIPEUR '+o.pager,52,true);c.fillStyle='#000';y+=10}}
   else ctr(o.total<0?'REMBOURSEMENT':'REÇU',30,true);
