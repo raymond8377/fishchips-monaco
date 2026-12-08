@@ -459,15 +459,15 @@ const SAUCES=[{k:'ketchup',label:'Ketchup'},{k:'mayo',label:'Mayo'},{k:'moutarde
 const MIXC=[{k:'nug',label:'Nuggets / chunks de colin'},{k:'aig',label:'Aiguillettes de colin'},{k:'enc',label:'Encornets'},{k:'sj',label:'Saint-Jacques'}];
 const MENU=[
  {g:'Poissons',id:'cab',col:'#cc5f1f',ic:'fish',name:'Cabillaud',sub:'Fish & chips',poste:'fry',v:FISHV,spicy:true},
- {g:'Poissons',id:'aig',col:'#cc5f1f',ic:'strips',name:'Aiguillettes de colin',sub:"Colin d'Alaska",poste:'fry',v:FISHV,spicy:true},
- {g:'Poissons',id:'shk',col:'#cc5f1f',ic:'chunks',name:'Shunk de colin',sub:"Colin d'Alaska",poste:'fry',v:FISHV,spicy:true},
+ {g:'Poissons',id:'aig',col:'#c4881c',ic:'strips',name:'Aiguillettes de colin',sub:"Colin d'Alaska",poste:'fry',v:FISHV,spicy:true},
+ {g:'Poissons',id:'shk',col:'#9c5a3c',ic:'chunks',name:'Shunk de colin',sub:"Colin d'Alaska",poste:'fry',v:FISHV,spicy:true},
  {g:'Poissons',id:'enc',col:'#1a8aa3',ic:'rings',name:'Calamars en cornet',sub:'Avec ou sans frites',poste:'fry',spicy:true,v:FISHV},
- {g:'Poissons',id:'sj',col:'#1a8aa3',ic:'shell',name:'Saint-Jacques',sub:'Façon fish & chips',poste:'fry',spicy:true},
- {g:'Poissons',id:'mix',col:'#1a8aa3',ic:'box',name:'Mix Box',sub:'Assortiment de la mer',poste:'fry',v:MIXV,spicy:true,mix:true},
+ {g:'Poissons',id:'sj',col:'#6b4fa0',ic:'shell',name:'Saint-Jacques',sub:'Façon fish & chips',poste:'fry',spicy:true},
+ {g:'Poissons',id:'mix',col:'#2e6f5e',ic:'box',name:'Mix Box',sub:'Assortiment de la mer',poste:'fry',v:MIXV,spicy:true,mix:true},
  {g:'Saumon',id:'sal',col:'#f2826a',ic:'salmon',name:'Saumon planche',sub:'Cuit au feu de bois',poste:'salmon',v:SALV},
- {g:'Frites',id:'pf',col:'#e0ad1a',ic:'friesS',name:'Petite frite',sub:'Frites maison',poste:'chips',cheddar:true},
- {g:'Frites',id:'gf',col:'#e0ad1a',ic:'friesL',name:'Grande frite',sub:'Frites maison',poste:'chips',cheddar:true},
- {g:'Boissons',id:'beer',ic:'beer',name:'Bière Monte Carlo',sub:'MCB · en Eco Cup, consigne incluse',poste:'bar',cup:true,v:BEERV},
+ {g:'Frites',id:'pf',col:'#d9b21f',ic:'friesS',name:'Petite frite',sub:'Frites maison',poste:'chips',cheddar:true},
+ {g:'Frites',id:'gf',col:'#e0901a',ic:'friesL',name:'Grande frite',sub:'Frites maison',poste:'chips',cheddar:true},
+ {g:'Boissons',id:'beer',col:'#8c6a12',ic:'beer',name:'Bière Monte Carlo',sub:'MCB · en Eco Cup, consigne incluse',poste:'bar',cup:true,v:BEERV},
  {g:'Boissons',id:'pick-eau',pickOf:'eau',ic:'water',name:'Eaux',sub:'San Benedetto · San Pellegrino',poste:null,col:'#2f7fc1'},
  {g:'Boissons',id:'pick-soda',pickOf:'soda',ic:'can',name:'Sodas',sub:'Coca, Sprite, Orangina…',poste:null,col:'#c4161c'},
  {g:'Boissons',id:'d-sanbe',hidden:true,pick:'eau',ic:'water',name:'San Benedetto',sub:'Eau plate',poste:'bar',col:'#2f7fc1'},
@@ -481,9 +481,9 @@ const MENU=[
  {g:'Boissons',id:'d-pago',hidden:true,pick:'soda',ic:'tonic',name:'Pago orange',sub:'Bouteille',poste:'bar',col:'#e8901c'},
  {g:'Boissons',id:'d-schweppes',hidden:true,pick:'soda',ic:'can',name:'Schweppes Agrumes',sub:'Canette',poste:'bar',col:'#d9483b'},
  {g:'Boissons',id:'d-caprisun',hidden:true,pick:'soda',ic:'can',name:'Capri-Sun',sub:'Gourde',poste:'bar',col:'#f08a00'},
- {g:'Boissons',id:'ft',ic:'tonic',name:'Fever-Tree',sub:'Bouteille',poste:'bar'},
- {g:'Eco Cup',id:'cupsell',ic:'cup',name:'Eco Cup à emporter',sub:'Le client achète le verre',poste:null},
- {g:'Eco Cup',id:'cupout',ic:'cupback',name:'Retour Eco Cup',sub:'Rendre la consigne',poste:null,deposit:-1},
+ {g:'Boissons',id:'ft',col:'#3a5a8c',ic:'tonic',name:'Fever-Tree',sub:'Bouteille',poste:'bar'},
+ {g:'Eco Cup',id:'cupsell',col:'#2c8a57',ic:'cup',name:'Eco Cup à emporter',sub:'Le client achète le verre',poste:null},
+ {g:'Eco Cup',id:'cupout',col:'#5a7a3a',ic:'cupback',name:'Retour Eco Cup',sub:'Rendre la consigne',poste:null,deposit:-1},
 ];
 const LEGACY=[{g:'_',id:'eau',ic:'water',name:'Eau',poste:'bar'},{g:'_',id:'soda',ic:'can',name:'Soda',poste:'bar'}];
 const CUPIN={id:'cupin',ic:'cup',name:'Consigne Eco Cup',poste:null,deposit:1};
@@ -1220,6 +1220,9 @@ checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibil
   .onum b{font-size:15px}
   .catalog{padding-top:6px!important}
 }
+
+.item.ph .txt{background-image:linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.1))!important}
+.item:not(.ph){background-image:linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.1))!important}
 </style>
 <button id="mbtn" type="button" hidden>💬 Message <b id="mcount" hidden>0</b></button>
 <div id="mbox"></div>
