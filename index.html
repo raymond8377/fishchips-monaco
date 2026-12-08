@@ -1158,6 +1158,16 @@ checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibil
 .ochip .onum{border-top-right-radius:0;border-bottom-right-radius:0}
 .ochip .qv{flex:none;width:46px;border:2px solid #2c8a57;border-left:0;background:#2c8a57;color:#fff;font-size:24px;font-weight:900;border-radius:0 10px 10px 0}
 .ochip .qv:active{filter:brightness(.85)}
+
+/* Carrés produits plus petits */
+.grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))!important;gap:7px!important}
+.item.ph .pic{aspect-ratio:16/10!important}
+.item.ph .txt{padding:5px 7px 6px!important;gap:1px!important}
+.item.ph .txt b,.item b{font-size:13.5px!important;line-height:1.15}
+.item.ph .txt small,.item .sub{font-size:11px!important}
+.item .price,.item .pr{font-size:13px!important}
+.item.ph .badge{width:24px!important;height:24px!important;top:5px!important;right:5px!important}
+.item.ph .badge .ico{width:15px!important;height:15px!important}
 </style>
 <button id="mbtn" type="button" hidden>💬 Message <b id="mcount" hidden>0</b></button>
 <div id="mbox"></div>
