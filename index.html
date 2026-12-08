@@ -468,15 +468,17 @@ const MENU=[
  {g:'Frites',id:'pf',ic:'friesS',name:'Petite frite',sub:'Frites maison',poste:'chips',cheddar:true},
  {g:'Frites',id:'gf',ic:'friesL',name:'Grande frite',sub:'Frites maison',poste:'chips',cheddar:true},
  {g:'Boissons',id:'beer',ic:'beer',name:'Bière',sub:'En Eco Cup, consigne incluse',poste:'bar',cup:true,v:BEERV},
- {g:'Boissons',id:'d-sanbe',ic:'water',name:'San Benedetto',sub:'Eau plate',poste:'bar',col:'#2f7fc1'},
- {g:'Boissons',id:'d-sanpe',ic:'water',name:'San Pellegrino',sub:'Eau gazeuse',poste:'bar',col:'#1f6f9f'},
- {g:'Boissons',id:'d-coca',ic:'can',name:'Coca-Cola',sub:'Canette',poste:'bar',col:'#c4161c'},
- {g:'Boissons',id:'d-cocaz',ic:'can',name:'Coca Zéro',sub:'Canette',poste:'bar',col:'#1b1b1b'},
- {g:'Boissons',id:'d-sprite',ic:'can',name:'Sprite',sub:'Canette',poste:'bar',col:'#1f8a4c'},
- {g:'Boissons',id:'d-icetea',ic:'can',name:'Ice Tea',sub:'Canette',poste:'bar',col:'#b8701c'},
- {g:'Boissons',id:'d-orangina',ic:'tonic',name:'Orangina',sub:'Bouteille',poste:'bar',col:'#e8831c'},
- {g:'Boissons',id:'d-lorina',ic:'tonic',name:'Limonade Lorina',sub:'Bouteille',poste:'bar',col:'#4f9fb8'},
- {g:'Boissons',id:'d-caprisun',ic:'can',name:'Capri-Sun orange',sub:'Gourde',poste:'bar',col:'#f08a00'},
+ {g:'Boissons',id:'pick-eau',pickOf:'eau',ic:'water',name:'Eaux',sub:'San Benedetto · San Pellegrino',poste:null,col:'#2f7fc1'},
+ {g:'Boissons',id:'pick-soda',pickOf:'soda',ic:'can',name:'Sodas',sub:'Coca, Sprite, Orangina…',poste:null,col:'#c4161c'},
+ {g:'Boissons',id:'d-sanbe',hidden:true,pick:'eau',ic:'water',name:'San Benedetto',sub:'Eau plate',poste:'bar',col:'#2f7fc1'},
+ {g:'Boissons',id:'d-sanpe',hidden:true,pick:'eau',ic:'water',name:'San Pellegrino',sub:'Eau gazeuse',poste:'bar',col:'#1f6f9f'},
+ {g:'Boissons',id:'d-coca',hidden:true,pick:'soda',ic:'can',name:'Coca-Cola',sub:'Canette',poste:'bar',col:'#c4161c'},
+ {g:'Boissons',id:'d-cocaz',hidden:true,pick:'soda',ic:'can',name:'Coca Zéro',sub:'Canette',poste:'bar',col:'#1b1b1b'},
+ {g:'Boissons',id:'d-sprite',hidden:true,pick:'soda',ic:'can',name:'Sprite',sub:'Canette',poste:'bar',col:'#1f8a4c'},
+ {g:'Boissons',id:'d-icetea',hidden:true,pick:'soda',ic:'can',name:'Ice Tea',sub:'Canette',poste:'bar',col:'#b8701c'},
+ {g:'Boissons',id:'d-orangina',hidden:true,pick:'soda',ic:'tonic',name:'Orangina',sub:'Bouteille',poste:'bar',col:'#e8831c'},
+ {g:'Boissons',id:'d-lorina',hidden:true,pick:'soda',ic:'tonic',name:'Limonade Lorina',sub:'Bouteille',poste:'bar',col:'#4f9fb8'},
+ {g:'Boissons',id:'d-caprisun',hidden:true,pick:'soda',ic:'can',name:'Capri-Sun orange',sub:'Gourde',poste:'bar',col:'#f08a00'},
  {g:'Boissons',id:'ft',ic:'tonic',name:'Fever-Tree',sub:'Bouteille',poste:'bar'},
  {g:'Eco Cup',id:'cupsell',ic:'cup',name:'Eco Cup à emporter',sub:'Le client achète le verre',poste:null},
  {g:'Eco Cup',id:'cupout',ic:'cupback',name:'Retour Eco Cup',sub:'Rendre la consigne',poste:null,deposit:-1},
@@ -542,18 +544,22 @@ function tilePrice(m){
   if(m.v){const all=m.v.map(v=>price(pkey(m.id,v.k))),ps=all.filter(p=>p!=null);if(!ps.length)return tbd;if(ps.length<all.length)return `<em>dès</em> ${eur(Math.min(...ps))}`;
     if(ps.length===2){const c=m.cup?price('cup'):0;return `${eur(ps[0]+c)} <em>${m.v[0].label.toLowerCase()} · ${eur(ps[1]+c)} ${m.v[1].label.toLowerCase()}${m.cup?` · dont ${eur(c)} de consigne`:''}</em>`}
     return `<em>dès</em> ${eur(Math.min(...ps))}`}
+  if(m.pickOf){const ps=MENU.filter(x=>x.pick===m.pickOf).map(x=>price(x.id)).filter(p=>p!=null);if(!ps.length)return tbd;const mn=Math.min(...ps),mx=Math.max(...ps);return mn===mx?eur(mn):`${eur(mn)} – ${eur(mx)}`}
   const p=price(m.id);if(p==null)return tbd;
   return m.cup?`${eur(p+price('cup'))} <em>dont ${eur(price('cup'))} de consigne</em>`:eur(p);
 }
 function renderCatalog(){
   const groups=[...new Set(MENU.map(m=>m.g))];
-  $('#menu').innerHTML=groups.map(g=>{const items=MENU.filter(m=>m.g===g);
+  $('#menu').innerHTML=groups.map(g=>{const items=MENU.filter(m=>m.g===g&&!m.hidden);
     return `<div class="group"><h2><i class="dot" style="background:${GROUPC[g]}"></i>${g}</h2><div class="grid">${items.map(m=>
       (PHOTO[m.id]?`<button class="item ph" style="--c:${GROUPC[m.g]}" data-id="${m.id}"><span class="pic" style="background-image:url(${PHOTO[m.id]})"></span><span class="badge">${ico(m.ic)}</span><span class="txt"><b>${esc(m.name)}</b><span>${esc(m.sub)}</span><div class="price num">${tilePrice(m)}</div></span></button>`
       :`<button class="item" style="--c:${m.col||GROUPC[m.g]}" data-id="${m.id}">${ico(m.ic)}<b>${esc(m.name)}</b><span>${esc(m.sub)}</span><div class="price num">${tilePrice(m)}</div></button>`)).join('')}</div></div>`}).join('');
 }
+function openPick(g){const list=MENU.filter(x=>x.pick===g.pickOf);
+  sheet(`<div style="grid-column:1/-1"><h2 style="margin:0 0 12px">${esc(g.name)}</h2><div class="pickgrid">${list.map(x=>`<button class="pk" data-pk="${x.id}" style="--c:${x.col}"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span><em>${price(x.id)==null?'à définir':eur(price(x.id))}</em></button>`).join('')}</div>
+    <button class="btn btn-ghost" data-x style="width:100%;margin-top:12px">Fermer</button></div>`,e=>{const b=e.target.closest('[data-pk]');if(b){addLine(M(b.dataset.pk),{},1);closeSheet();return}if(e.target.closest('[data-x]'))closeSheet()})}
 function quickValidate(o){if(!o)return;o.status='done';push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();toast(`${pad(o.n)} validée${o.pager?' · bipeur '+o.pager+' libre':''}`)}
-$('#catalog').onclick=e=>{const qv=e.target.closest('[data-qv]');if(qv)return quickValidate(S.orders.find(x=>x.id===qv.dataset.qv));if(e.target.closest('[data-reset]'))return closeDay();if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);
+$('#catalog').onclick=e=>{const qv=e.target.closest('[data-qv]');if(qv)return quickValidate(S.orders.find(x=>x.id===qv.dataset.qv));if(e.target.closest('[data-reset]'))return closeDay();if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);if(m&&m.pickOf)return openPick(m);
   if(m.deposit)return addLine(m,{},1);
   if(m.v||m.spicy||m.cheddar||m.cup||m.mix)return openItem(m);
   if(price(m.id)==null)return toast('Prix à définir dans Bilan › Tarifs');
@@ -965,7 +971,7 @@ function stats(){
   const nOrders=ok.filter(o=>o.n).length;
   return {ok,sales,cupIn,cupOut,cb,cash,nOrders,rows:Object.entries(per).sort((a,b)=>b[1].v-a[1].v)};
 }
-function tarifRows(){const r=[];MENU.forEach(m=>{if(m.deposit)return;if(m.v)m.v.forEach(v=>r.push([pkey(m.id,v.k),m.name+' · '+v.label+(m.cup?' (hors consigne)':'')]));else r.push([m.id,m.cup?m.name+' (hors consigne)':m.name])});
+function tarifRows(){const r=[];MENU.forEach(m=>{if(m.deposit||m.pickOf)return;if(m.v)m.v.forEach(v=>r.push([pkey(m.id,v.k),m.name+' · '+v.label+(m.cup?' (hors consigne)':'')]));else r.push([m.id,m.cup?m.name+' (hors consigne)':m.name])});
   r.push(['spicy','Supplément spicy'],['cheddar','Supplément cheddar'],['tartex','Supplément sauce tartare'],['cup','Consigne Eco Cup']);return r}
 function renderBilan(){
   const s=stats(),cupP=price('cup');
@@ -1176,6 +1182,10 @@ checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibil
 .item .price,.item .pr{font-size:13px!important}
 .item.ph .badge{width:24px!important;height:24px!important;top:5px!important;right:5px!important}
 .item.ph .badge .ico{width:15px!important;height:15px!important}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pk{background:var(--c);color:#fff;border:0;border-radius:12px;padding:14px 12px;min-height:96px;text-align:left;display:flex;flex-direction:column;gap:3px}
+.pk b{font-size:17px;line-height:1.15}.pk span{font-size:12px;opacity:.85}.pk em{font-style:normal;font-weight:800;margin-top:auto;font-size:16px}
+.pk:active{filter:brightness(.85)}
 </style>
 <button id="mbtn" type="button" hidden>💬 Message <b id="mcount" hidden>0</b></button>
 <div id="mbox"></div>
