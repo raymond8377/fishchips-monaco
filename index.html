@@ -1199,6 +1199,27 @@ checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibil
 .pk:active{filter:brightness(.85)}
 .pk{padding:0 0 10px!important;overflow:hidden}.pk b,.pk span,.pk em{padding:0 10px}
 .pkimg{display:block!important;width:100%;aspect-ratio:1/1;background:#58001a center/contain no-repeat;margin-bottom:6px;padding:0!important}
+
+/* Petite tablette : toute la carte sur un seul écran, sans faire défiler */
+@media (max-height:760px) and (orientation:landscape){
+  #menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}
+  #menu .group,#menu .grid{display:contents}
+  #menu .group h2{display:none}
+  .item.ph .pic{aspect-ratio:16/11!important}
+  .item.ph .txt{padding:3px 5px 4px!important}
+  .item.ph .txt>span:not(.price){display:none}
+  .item.ph .txt b,.item b{font-size:12px!important}
+  .item .price{font-size:11.5px!important;line-height:1.15}
+  .item .price em{font-size:10px}
+  .item:not(.ph){min-height:0!important;padding:6px 7px!important}
+  .item:not(.ph)>span{display:none}
+  .item:not(.ph) .ico{width:20px!important;height:20px!important}
+  .item.ph .badge{display:none}
+  .obar{padding-block:2px!important;min-height:0}
+  .onum{padding:3px 8px!important;min-width:54px}
+  .onum b{font-size:15px}
+  .catalog{padding-top:6px!important}
+}
 </style>
 <button id="mbtn" type="button" hidden>💬 Message <b id="mcount" hidden>0</b></button>
 <div id="mbox"></div>
