@@ -544,7 +544,8 @@ function renderCatalog(){
       (PHOTO[m.id]?`<button class="item ph" style="--c:${GROUPC[m.g]}" data-id="${m.id}"><span class="pic" style="background-image:url(${PHOTO[m.id]})"></span><span class="badge">${ico(m.ic)}</span><span class="txt"><b>${esc(m.name)}</b><span>${esc(m.sub)}</span><div class="price num">${tilePrice(m)}</div></span></button>`
       :`<button class="item" style="--c:${GROUPC[m.g]}" data-id="${m.id}">${ico(m.ic)}<b>${esc(m.name)}</b><span>${esc(m.sub)}</span><div class="price num">${tilePrice(m)}</div></button>`)).join('')}</div></div>`}).join('');
 }
-$('#catalog').onclick=e=>{if(e.target.closest('[data-reset]'))return closeDay();if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);
+function quickValidate(o){if(!o)return;o.status='done';push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();toast(`${pad(o.n)} validée${o.pager?' · bipeur '+o.pager+' libre':''}`)}
+$('#catalog').onclick=e=>{const qv=e.target.closest('[data-qv]');if(qv)return quickValidate(S.orders.find(x=>x.id===qv.dataset.qv));if(e.target.closest('[data-reset]'))return closeDay();if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);
   if(m.deposit)return addLine(m,{},1);
   if(m.v||m.spicy||m.cheddar||m.cup||m.mix)return openItem(m);
   if(price(m.id)==null)return toast('Prix à définir dans Bilan › Tarifs');
@@ -638,7 +639,7 @@ function closeDay(){const s=stats();
 function renderObar(){
   const list=S.orders.filter(o=>o.n&&o.status!=='cancel'&&!o.hidden).slice().reverse().slice(0,40);
   const nDone=list.filter(o=>o.status==='done').length;
-  $('#obar').innerHTML=list.length?`<span class="lbl">Commandes</span>`+(nDone?`<button class="onum" data-clear style="color:#c62828"><b>✕</b><small>Effacer remises</small></button>`:'')+list.map(o=>`<button class="onum ${o.status}" data-on="${o.id}"><b>${pad(o.n)}</b><small>${ST[o.status]}</small></button>`).join(''):'';
+  $('#obar').innerHTML=list.length?`<span class="lbl">Commandes</span>`+(nDone?`<button class="onum" data-clear style="color:#c62828"><b>✕</b><small>Effacer remises</small></button>`:'')+list.map(o=>`<span class="ochip"><button class="onum ${o.status}" data-on="${o.id}"><b>${pad(o.n)}</b><small>${o.pager?'Bip '+esc(o.pager):ST[o.status]}</small></button>${o.status==='prep'||o.status==='ready'?`<button class="qv" data-qv="${o.id}" aria-label="Valider ${pad(o.n)}">✓</button>`:''}</span>`).join(''):'';
   $('#obar').insertAdjacentHTML('beforeend',`<button class="onum" data-reset style="margin-left:auto;color:#c62828"><b>↺</b><small>Remise à zéro</small></button>`);
 }
 function openOrder(id){
@@ -667,7 +668,7 @@ $('#closecart').onclick=()=>$('#cart').classList.remove('open');
 $('#pay').onclick=$('#mpay').onclick=()=>{if(cart.length)openPay()};
 
 /* ---------- Encaissement ---------- */
-const PAGER_FREE_MS=20*60e3;
+const PAGER_FREE_MS=10*60e3;
 function busyPagers(){const now=Date.now();return new Set(S.orders.filter(o=>(o.status==='prep'||o.status==='ready')&&o.pager&&now-o.t<PAGER_FREE_MS).map(o=>String(o.pager)))}
 function openPay(){
   const total=cartTotal(),prep=cart.some(l=>M(l.id).poste);
@@ -1077,15 +1078,9 @@ async function connectPin(v){
 /* Rappel : commande pas validée au bout de 10 minutes */
 const REMIND_MS=10*60e3;let remShown=null;
 function remindCheck(){
-  if(remShown)return;const now=Date.now();
-  const o=S.orders.filter(o=>o.n&&o.status==='prep').sort((a,b)=>a.t-b.t).find(o=>now-(o.remindAt||o.t+REMIND_MS-0)>=0&&now-o.t>=REMIND_MS);
-  if(!o)return;remShown=o.id;const el=$('#rem');const min=Math.floor((now-o.t)/60e3);
-  el.innerHTML=`<div class="bc"><div class="bl">Commande pas encore validée</div><div class="bn">${pad(o.n)}</div>${o.pager?`<div class="rp">Bipeur ${esc(o.pager)}</div>`:''}
-    <div class="bo">En attente depuis ${min} min. Est-elle prête ?</div>
-    <button type="button" id="remok" class="ok">✓ Prête${o.pager?' · bipeur '+esc(o.pager)+' libéré':''}</button><button type="button" id="remlater" class="later">Pas encore · rappel dans 5 min</button></div>`;
-  el.hidden=false;try{bipTone()}catch(e){}
-  $('#remok').onclick=()=>{o.status='done';push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();el.hidden=true;remShown=null;toast(`Commande ${pad(o.n)} validée`);setTimeout(remindCheck,500)};
-  $('#remlater').onclick=()=>{o.remindAt=Date.now()+5*60e3;save();el.hidden=true;remShown=null;setTimeout(remindCheck,500)};
+  const now=Date.now();let n=0;
+  S.orders.forEach(o=>{if(o.n&&(o.status==='prep'||o.status==='ready')&&now-o.t>=REMIND_MS){o.status='done';push({t:'status',id:o.id,status:'done'});n++}});
+  if(n){save();updateBadge();renderObar()}
 }
 setInterval(remindCheck,20000);setTimeout(remindCheck,3000);
 
@@ -1159,6 +1154,10 @@ checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibil
 #malert .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #malert button{border:0;border-radius:12px;padding:16px;font-weight:800;font-size:18px}
 #malert .ok{background:#1f6f43;color:#fff}#malert .rep{background:#eee;color:#24141a}
+.ochip{display:inline-flex;align-items:stretch;flex:none}
+.ochip .onum{border-top-right-radius:0;border-bottom-right-radius:0}
+.ochip .qv{flex:none;width:46px;border:2px solid #2c8a57;border-left:0;background:#2c8a57;color:#fff;font-size:24px;font-weight:900;border-radius:0 10px 10px 0}
+.ochip .qv:active{filter:brightness(.85)}
 </style>
 <button id="mbtn" type="button" hidden>💬 Message <b id="mcount" hidden>0</b></button>
 <div id="mbox"></div>
