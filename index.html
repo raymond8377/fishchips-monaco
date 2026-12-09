@@ -398,7 +398,7 @@ header .logo{min-width:0}
 .opt.big{padding:16px 14px;font-size:17px;font-weight:700}
 #rem{position:fixed;inset:0;z-index:59;background:rgba(20,6,10,.8);display:flex;align-items:center;justify-content:center;padding:20px}
 #rem .bc{background:#fff;color:#24141a;border-radius:18px;padding:24px 22px 20px;width:min(460px,100%);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-#rem .bl{font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#c0392b}
+#rem .bl{font-size:20px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#c0392b}
 #rem .bn{font-size:84px;line-height:1;font-weight:900;color:#4a1020;margin:8px 0 4px}
 #rem .rp{display:inline-block;background:#111;color:#fff;font-weight:900;font-size:26px;border-radius:10px;padding:4px 16px;margin-bottom:8px}
 #rem .bo{font-size:17px;color:#6e5a61;margin-bottom:16px}
@@ -1111,10 +1111,10 @@ function remindCheck(){
   if(remShown||document.querySelector('#layer .sheet'))return;
   const late=S.orders.filter(o=>o.n&&o.status==='prep'&&now-o.t>=10*60e3&&now>=(o.remindAt||0)).sort((a,b)=>a.t-b.t)[0];
   if(!late)return;remShown=late.id;const el=$('#rem'),min=Math.floor((now-late.t)/60e3),others=S.orders.filter(o=>o.n&&o.status==='prep'&&o.id!==late.id&&now-o.t>=10*60e3).length;
-  el.innerHTML=`<div class="bc"><div class="bl">Commande pas encore validée</div><div class="bn">${pad(late.n)}</div>${late.pager?`<div class="rp">Bipeur ${esc(late.pager)}</div>`:''}
-    <div class="bo">En attente depuis ${min} min. Est-elle partie ?${others?`<br><b>+ ${others} autre${others>1?'s':''} en retard</b>`:''}</div>
-    <button type="button" id="remok" class="ok">✓ Oui, validée${late.pager?' · bipeur '+esc(late.pager)+' libre':''}</button><button type="button" id="remlater" class="later">Pas encore · rappel dans 5 min</button></div>`;
-  el.hidden=false;try{bipTone()}catch(e){}
+  el.innerHTML=`<div class="bc"><div class="bl">La commande a-t-elle été servie ?</div><div class="bn">${pad(late.n)}</div>${late.pager?`<div class="rp">Bipeur ${esc(late.pager)}</div>`:''}
+    <div class="bo">Commandée il y a ${min} min${others?`<br><b>+ ${others} autre${others>1?'s':''} en retard</b>`:''}</div>
+    <button type="button" id="remok" class="ok">✓ Oui, servie${late.pager?' · bipeur '+esc(late.pager)+' libre':''}</button><button type="button" id="remlater" class="later">Pas encore · rappel dans 5 min</button></div>`;
+  el.hidden=false;const loud=()=>loudBip();loud();clearInterval(window.remRep);window.remRep=setInterval(()=>{if(el.hidden)return clearInterval(window.remRep);loud()},7000);
   $('#remok').onclick=()=>{late.status='done';late.doneAt=Date.now();push({t:'status',id:late.id,status:'done'});save();updateBadge();renderObar();el.hidden=true;remShown=null;toast(`Commande ${pad(late.n)} validée`);setTimeout(remindCheck,600)};
   $('#remlater').onclick=()=>{late.remindAt=Date.now()+5*60e3;save();el.hidden=true;remShown=null;setTimeout(remindCheck,600)};
 }
@@ -1128,6 +1128,9 @@ function bipAdd(o,sal){for(let i=BIPQ.length-1;i>=0;i--)if(BIPQ[i].id===o.id&&BI
 function bipTone(){try{const C=window.AudioContext||window.webkitAudioContext;const a=bipSnd||(bipSnd=new C());
   [0,.25,.5].forEach(d=>{const g=a.createGain(),os=a.createOscillator();os.frequency.value=1046;g.gain.value=.25;os.connect(g);g.connect(a.destination);os.start(a.currentTime+d);os.stop(a.currentTime+d+.15)})}catch(e){}
   try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+function loudBip(){try{const C=window.AudioContext||window.webkitAudioContext;const a=bipSnd||(bipSnd=new C());if(a.state==='suspended')a.resume();
+  [0,.3,.6,.9,1.2,1.5].forEach((d,i)=>{const g=a.createGain(),os=a.createOscillator();os.type='square';os.frequency.value=i%2?880:1320;g.gain.value=.9;os.connect(g);g.connect(a.destination);os.start(a.currentTime+d);os.stop(a.currentTime+d+.22)})}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([400,150,400,150,400])}catch(e){}}
 let bipRep;
 function bipItems(b){const o=S.orders.find(x=>x.id===b.id);if(!o)return '';const P=byPoste(o,null);
   return Object.keys(P).filter(k=>P[k].length).map(k=>`<div class="bp" style="--c:${POSTES[k].c}"><span>${POSTES[k].name}${b.sal?(k==='salmon'?' · ✓ prêt':' · en cuisine'):''}</span>${P[k].map(x=>`<div>${unhtml(x)}</div>`).join('')}</div>`).join('')}
