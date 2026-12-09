@@ -689,7 +689,7 @@ $('#pay').onclick=$('#mpay').onclick=()=>{if(cart.length)openPay()};
 const PAGER_FREE_MS=10*60e3;
 function busyPagers(){const now=Date.now();return new Set(S.orders.filter(o=>(o.status==='prep'||o.status==='ready')&&o.pager&&now-o.t<PAGER_FREE_MS).map(o=>String(o.pager)))}
 function openPay(){
-  const total=cartTotal(),prep=cart.some(l=>M(l.id).poste);
+  const total=cartTotal(),prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar');
   if(total<0||(!prep&&total===0)){
     sheet(`<div class="col"><h3>Remboursement</h3><div class="total-row"><span>À rendre au client</span><strong class="num">${eur(Math.abs(total))}</strong></div>
       <p class="hint" style="margin:0">Rendez la somme en espèces au client, puis validez.</p>
@@ -899,7 +899,7 @@ function finish(mode,given,pager){
     if(PRINT_AUTO())setTimeout(()=>printTicket(ao,b),300);
     return;
   }
-  const prep=cart.some(l=>M(l.id).poste);
+  const prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar');
   if(prep)S.counter++;
   const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:prep?S.counter:null,t:Date.now(),
     lines:cart.map(l=>({...l,u:lineUnit(l),b:0})),total:cartTotal(),pay:mode,given,pager:prep?(pager||''):'',status:prep?'prep':'done',extra:[],batches:0,doneB:-1};
