@@ -698,13 +698,14 @@ function openPay(){
       e=>{if(e.target.closest('[data-x]'))closeSheet();if(e.target.closest('[data-ok]'))finish('cash',0,'')},'single');
     return;
   }
-  let mode=null,given='',pager='';
+  let mode=null,given='',pager='',conso='emporter';
   const draw=()=>{
     const g=num(given)||0,rest=Math.round((g-total)*100)/100;
     const notes=[...new Set([total,Math.ceil(total/5)*5,Math.ceil(total/10)*10,Math.ceil(total/20)*20,50,100].filter(v=>v>=total))].slice(0,4);
     sheet(`<div class="col"><h3>Encaissement</h3>
       <div class="total-row"><span>À payer</span><strong class="num">${eur(total)}</strong></div>
       <div class="paygrid"><button class="paybtn" data-m="cb" aria-pressed="${mode==='cb'}">Carte</button><button class="paybtn" data-m="cash" aria-pressed="${mode==='cash'}">Espèces</button></div>
+      ${prep&&!addTo?`<div class="paygrid"><button class="paybtn" data-cs="emporter" aria-pressed="${conso==='emporter'}">🥡 À emporter</button><button class="paybtn" data-cs="place" aria-pressed="${conso==='place'}">🍽 Sur place</button></div>`:''}
       ${prep&&!addTo?`<div><div class="lbl">Bipeur remis au client (touchez le numéro)</div><div class="pgrid">${Array.from({length:20},(_,i)=>String(i+1)).map(n=>{const busy=busyPagers().has(n);return `<button type="button" class="pgb ${pager===n?'on':''} ${busy?'busy':''}" data-pg="${n}" ${busy?'title="Déjà donné"':''}>${n}</button>`}).join('')}</div></div>`:''}</div>
       <div class="col">${!mode?'<div class="empty" style="padding:14px 4px">Choisissez le moyen de paiement.</div>':mode==='cb'?'<div class="empty" style="padding:14px 4px">Passez la carte sur le TPE, puis validez.</div>':''}
       ${mode==='cash'?`<div class="lbl">Montant reçu</div><div class="cashq">${notes.map(v=>`<button data-g="${v}">${v===total?'Exact':eur(v)}</button>`).join('')}</div>
@@ -713,11 +714,12 @@ function openPay(){
       <div class="row2"><button class="btn btn-ghost" data-x>Retour</button>
         <button class="btn btn-ok" data-ok ${!mode||(mode==='cash'&&rest<0)?'disabled':''}>Valider la vente</button></div></div>`,
     e=>{const t=e.target.closest('button');if(!t)return;
-      if(t.dataset.pg){pager=pager===t.dataset.pg?'':t.dataset.pg;draw()}
+      if(t.dataset.cs){conso=t.dataset.cs;draw()}
+      else if(t.dataset.pg){pager=pager===t.dataset.pg?'':t.dataset.pg;draw()}
       else if(t.dataset.m){mode=t.dataset.m;draw()}
       else if(t.dataset.g){given=t.dataset.g;draw()}
       else if('x' in t.dataset)closeSheet();
-      else if('ok' in t.dataset)finish(mode,mode==='cash'?(num(given)||total):total,pager.trim())});
+      else if('ok' in t.dataset)finish(mode,mode==='cash'?(num(given)||total):total,pager.trim(),conso)});
 
     const inp=$('#given');if(inp){inp.oninput=()=>{given=inp.value;const pos=inp.selectionStart;draw();const n=$('#given');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
   };
@@ -761,6 +763,7 @@ function escposKitchen(o,batch){
   C(27,64);C(27,97,1);C(27,69,1);T(batch?'TICKET CUISINE - AJOUT':'TICKET CUISINE');NL();C(27,69,0);
   C(29,33,68);C(27,69,1);T(pad(o.n));NL();C(29,33,0);C(27,69,0);
   if(o.pager){C(27,69,1);C(29,33,17);T('BIPEUR');NL();C(29,66,1);C(29,33,68);T(' '+o.pager+' ');NL();C(29,66,0);C(29,33,0);C(27,69,0)}
+  if(o.conso){C(27,69,1);C(29,33,17);T(o.conso==='place'?'SUR PLACE':'A EMPORTER');NL();C(29,33,0);C(27,69,0)}
   C(29,33,1);T(hm(t));NL();C(29,33,0);T('-'.repeat(W));NL();C(27,97,0);
   const wr=(x,w)=>{const out=[];let cur='';noAcc(x).split(' ').forEach(v=>{const tt=cur?cur+' '+v:v;if(tt.length>w&&cur){out.push(cur);cur=v}else cur=tt});out.push(cur);return out};
   kitchenPlain(o,batch).forEach(g=>{C(27,69,1);C(29,33,1);T('== '+g.name.toUpperCase()+' ==');NL();C(29,33,17);g.items.forEach(x=>{const nf=x.includes('{NOFRY}');wr(x.replace(' {NOFRY}','').replace('{NOFRY}',''),21).forEach(sx=>{T(sx);NL()});if(nf){C(29,33,0);B.push(...noFryRaster());NL();C(29,33,17)}});C(29,33,0);C(27,69,0);NL()});
@@ -786,6 +789,7 @@ function escposTicket(o,batch){
   else{row(o.pay==='cb'?'Paye par carte':'Especes recues',o.pay==='cb'?'':peur(o.given));if(o.pay==='cash'&&o.given>o.total)row('Rendu',peur(o.given-o.total))}
   line();C(27,97,1);
   if(o.lines.some(l=>l.id==='cupin')){T(`Consigne Eco Cup ${peur(price('cup'))} incluse.`);NL();T('Rapportez le cup, on vous rembourse.');NL()}
+  if(o.conso){C(27,69,1);C(29,33,17);T(o.conso==='place'?'SUR PLACE':'A EMPORTER');NL();C(29,33,0);C(27,69,0);if(o.conso!=='place'){const dd=new Date(o.t);T('Prepare le '+dd.toLocaleDateString('fr-FR')+' a '+hm(o.t));NL();C(27,69,1);T('A consommer immediatement');NL();C(27,69,0)}T('-'.repeat(W));NL()}
   if(o.n){T('Gardez ce ticket jusqu\'au retrait.');NL();T('En cas de souci, montrez-le au stand.');NL()}
   T('Merci et a bientot !');NL();NL();NL();NL();C(29,86,66,0);
   let bin='';K.concat(B).forEach(b=>bin+=String.fromCharCode(b));return btoa(bin);
@@ -808,6 +812,7 @@ function htmlTicket(o,batch){
   else{h+=row(o.pay==='cb'?'Payé par carte':'Espèces reçues',o.pay==='cb'?'':esc(eur(o.given)));if(o.pay==='cash'&&o.given>o.total)h+=row('Rendu',esc(eur(o.given-o.total)))}
   h+=hr+`<div style="text-align:center;font-size:21px">`;
   if(o.lines.some(l=>l.id==='cupin'))h+=`Consigne Eco Cup ${esc(eur(price('cup')))} incluse.<br>Rapportez le cup, on vous rembourse.<br>`;
+  if(o.conso)h+=`<b style="font-size:1.15em">${o.conso==='place'?'SUR PLACE':'À EMPORTER'}</b><br>${o.conso!=='place'?`Préparé le ${new Date(o.t).toLocaleDateString('fr-FR')} à ${hm(o.t)}<br><b>À consommer immédiatement</b><br>`:''}`;
   if(o.n)h+=`Gardez ce ticket jusqu’au retrait.<br>En cas de souci, montrez-le au stand.<br>`;
   h+=`Merci et à bientôt !</div><br><br></div>`;
   return h;
@@ -835,6 +840,7 @@ function imgTicket(o,batch){
   else{row(o.pay==='cb'?'Payé par carte':'Espèces reçues',o.pay==='cb'?'':eur(o.given),24);if(o.pay==='cash'&&o.given>o.total)row('Rendu',eur(o.given-o.total),24)}
   hr();
   if(o.lines.some(l=>l.id==='cupin')){ctr(`Consigne Eco Cup ${eur(price('cup'))} incluse.`,22);ctr('Rapportez le cup, on vous rembourse.',22)}
+  if(o.conso){ctr(o.conso==='place'?'SUR PLACE':'À EMPORTER',34,true);if(o.conso!=='place'){const dd=new Date(o.t);ctr('Préparé le '+dd.toLocaleDateString('fr-FR')+' à '+hm(o.t),22);ctr('À consommer immédiatement',24,true)}hr()}
   if(o.n){ctr('Gardez ce ticket jusqu’au retrait.',22);ctr('En cas de souci, montrez-le au stand.',22)}
   ctr('Merci et à bientôt !',22);y+=30;
   const out=document.createElement('canvas');out.width=W;out.height=Math.ceil(y);out.getContext('2d').drawImage(cv,0,0);return out;
@@ -847,7 +853,7 @@ function imgKitchen(o,batch){
   const wrap=(s,max)=>{const out=[];let cur='';s.split(' ').forEach(w=>{const tt=cur?cur+' '+w:w;if(c.measureText(tt).width>max&&cur){out.push(cur);cur=w}else cur=tt});out.push(cur);return out};
   const t=batch?o.extra.find(x=>x.b===batch).t:o.t;
   ctr(batch?'TICKET CUISINE · AJOUT':'TICKET CUISINE',32,true);ctr(pad(o.n),150,true);
-  if(o.pager){ctr('BIPEUR',40,true);c.fillStyle='#000';c.fillRect(W/2-150,y-4,300,150);c.fillStyle='#fff';ctr(o.pager,130,true);c.fillStyle='#000';y+=14}ctr(hm(t),32);
+  if(o.pager){ctr('BIPEUR',40,true);c.fillStyle='#000';c.fillRect(W/2-150,y-4,300,150);c.fillStyle='#fff';ctr(o.pager,130,true);c.fillStyle='#000';y+=14}if(o.conso)ctr(o.conso==='place'?'SUR PLACE':'À EMPORTER',40,true);ctr(hm(t),32);
   y+=6;c.lineWidth=3;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();y+=14;
   kitchenPlain(o,batch).forEach(g=>{F(32,true);c.textAlign='left';c.fillText(g.name.toUpperCase(),P,y);y+=42;
     g.items.forEach(x=>{const nf=x.includes('{NOFRY}');F(46,true);wrap(x.replace(' {NOFRY}','').replace('{NOFRY}',''),W-2*P).forEach(sx=>{c.fillText(sx,P,y);y+=56});if(nf){drawNoFry(c,P,y-6,80);y+=84}});y+=16});
@@ -883,7 +889,8 @@ function autoDone(o,tot,mode,given,isAdd){
   parts.push('ticket imprimé');
   toast(parts.join(' · '),mode==='cash'&&given>tot?6000:3000);
 }
-function finish(mode,given,pager){
+function autoCloseDone(){const s=$('#layer .sheet');clearTimeout(window.acd);window.acd=setTimeout(()=>{if($('#layer .sheet')===s&&s)closeSheet()},4000)}
+function finish(mode,given,pager,conso){
   const ao=addTo&&S.orders.find(o=>o.id===addTo);
   if(ao){
     const b=ao.batches+1,tot=cartTotal(),hasPrep=cart.some(l=>M(l.id).poste);
@@ -896,21 +903,21 @@ function finish(mode,given,pager){
     sheet(`<div class="done-n"><span class="lbl">Ajout enregistré</span><div class="big">${pad(ao.n)}</div>${ao.pager?`<span class="pager" style="font-size:18px;margin-top:6px">Bipeur n° ${esc(ao.pager)}</span>`:''}</div>
       <div class="tickets">${hasPrep?kitchenTicket(ao,b):''}${clientTicket(ao,b)}</div>
       <button class="btn btn-ghost" data-print="${ao.id}" data-b="${b}">🖨 Imprimer le ticket</button>
-      <button class="btn btn-primary" data-x>Nouvelle commande</button>`,e=>{if(e.target.closest('[data-x]'))closeSheet()},'done');
+      <button class="btn btn-primary" data-x>Nouvelle commande</button>`,e=>{if(e.target.closest('[data-x]'))closeSheet()},'done');autoCloseDone();
     if(PRINT_AUTO())setTimeout(()=>printTicket(ao,b),300);
     return;
   }
   const prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar');
   if(prep)S.counter++;
   const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:prep?S.counter:null,t:Date.now(),
-    lines:cart.map(l=>({...l,u:lineUnit(l),b:0})),total:cartTotal(),pay:mode,given,pager:prep?(pager||''):'',status:prep?'prep':'done',extra:[],batches:0,doneB:-1};
+    lines:cart.map(l=>({...l,u:lineUnit(l),b:0})),total:cartTotal(),pay:mode,given,pager:prep?(pager||''):'',conso:prep?(conso||'emporter'):'',status:prep?'prep':'done',extra:[],batches:0,doneB:-1};
   S.orders.push(o);push({t:'save',id:o.id});save();cart=[];renderCart();$('#cart').classList.remove('open');updateBadge();
   if(PRINT_AUTO()){printTicket(o);autoDone(o,o.total,mode,given);return}
   const head=o.n?`<div class="done-n"><span class="lbl">Commande validée · numéro à annoncer</span><div class="big">${pad(o.n)}</div>${o.pager?`<span class="pager" style="font-size:18px;margin-top:6px">Bipeur n° ${esc(o.pager)}</span>`:''}</div>`
     :`<div class="done-n"><span class="lbl">${o.total<0?'Rendez au client':'Opération enregistrée'}</span><div class="big">${eur(Math.abs(o.total))}</div></div>`;
   sheet(`${head}<div class="tickets">${o.n?kitchenTicket(o):''}${clientTicket(o)}</div>
     <button class="btn btn-ghost" data-print="${o.id}">🖨 Imprimer le ticket</button>
-    <button class="btn btn-primary" data-x>Nouvelle commande</button>`,e=>{if(e.target.closest('[data-x]'))closeSheet()},'done');
+    <button class="btn btn-primary" data-x>Nouvelle commande</button>`,e=>{if(e.target.closest('[data-x]'))closeSheet()},'done');autoCloseDone();
   if(PRINT_AUTO())setTimeout(()=>printTicket(o),300);
 }
 
