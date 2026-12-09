@@ -356,8 +356,8 @@ th{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 @supports not (background:color-mix(in srgb,red 50%,blue)){
-  .item{background:#5a1426!important;background-image:none!important;color:#fff!important}
-  .item.ph .txt{background:#5a1426;color:#fff}
+  .item{background-color:#5a1426;background-color:var(--c)!important;color:#fff!important}
+  .item.ph .txt{background-color:#5a1426;background-color:var(--c)!important;color:#fff}
   .item b,.item .price{color:#fff!important}
   .item span,.item .price em{color:#f3dde3!important}
 }
