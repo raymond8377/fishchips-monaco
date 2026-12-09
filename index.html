@@ -1107,6 +1107,16 @@ function remindCheck(){
   const now=Date.now();let n=0;
   S.orders.forEach(o=>{if(o.n&&(o.status==='prep'||o.status==='ready')&&now-o.t>=REMIND_MS){o.status='done';o.doneAt=Date.now();push({t:'status',id:o.id,status:'done'});n++}});
   if(n){save();updateBadge();renderObar()}
+  /* Rappel à 10 min : fenêtre avec bip, tant que la commande n'est pas validée */
+  if(remShown||document.querySelector('#layer .sheet'))return;
+  const late=S.orders.filter(o=>o.n&&o.status==='prep'&&now-o.t>=10*60e3&&now>=(o.remindAt||0)).sort((a,b)=>a.t-b.t)[0];
+  if(!late)return;remShown=late.id;const el=$('#rem'),min=Math.floor((now-late.t)/60e3),others=S.orders.filter(o=>o.n&&o.status==='prep'&&o.id!==late.id&&now-o.t>=10*60e3).length;
+  el.innerHTML=`<div class="bc"><div class="bl">Commande pas encore validée</div><div class="bn">${pad(late.n)}</div>${late.pager?`<div class="rp">Bipeur ${esc(late.pager)}</div>`:''}
+    <div class="bo">En attente depuis ${min} min. Est-elle partie ?${others?`<br><b>+ ${others} autre${others>1?'s':''} en retard</b>`:''}</div>
+    <button type="button" id="remok" class="ok">✓ Oui, validée${late.pager?' · bipeur '+esc(late.pager)+' libre':''}</button><button type="button" id="remlater" class="later">Pas encore · rappel dans 5 min</button></div>`;
+  el.hidden=false;try{bipTone()}catch(e){}
+  $('#remok').onclick=()=>{late.status='done';late.doneAt=Date.now();push({t:'status',id:late.id,status:'done'});save();updateBadge();renderObar();el.hidden=true;remShown=null;toast(`Commande ${pad(late.n)} validée`);setTimeout(remindCheck,600)};
+  $('#remlater').onclick=()=>{late.remindAt=Date.now()+5*60e3;save();el.hidden=true;remShown=null;setTimeout(remindCheck,600)};
 }
 setInterval(()=>{remindCheck();renderObar()},20000);setTimeout(remindCheck,3000);
 
