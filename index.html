@@ -567,13 +567,15 @@ function openPick(g){const list=MENU.filter(x=>x.pick===g.pickOf);
 /* Montrer la commande au client (français + anglais, en très gros) */
 const EN={cab:'Cod fish & chips',aig:'Pollock strips',shk:'Pollock chunks',enc:'Squid rings',sj:'Scallops',mix:'Seafood mix box',sal:'Flame-grilled salmon',pf:'Small fries',gf:'Large fries',beer:'Beer',ft:'Fever-Tree',cupsell:'Eco Cup (to keep)',cupout:'Cup return',cupin:'Cup deposit'};
 const ENV={formule:'with fries',seul:'without fries',p:'small',g:'large',pain:'sandwich',bqf:'with fries',bq:'without fries'};
+const SHOWCLI=()=>{try{return localStorage.getItem('fc-showcli')==='1'}catch(e){return false}};
+function setShowCli(v){try{localStorage.setItem('fc-showcli',v?'1':'0')}catch(e){};$('#showcli').hidden=!v;toast(v?'Bouton « Montrer au client » affiché':'Bouton « Montrer au client » masqué');if(view==='bilan')renderBilan()}
 function showCustomer(){if(!cart.length)return toast('Panier vide');
   const el=document.createElement('div');el.id='cli';
   el.innerHTML=`<div class="cw"><div class="ch">Votre commande · <i>Your order</i></div>
    <div class="cl">${cart.map(l=>{const m=M(l.id),v=vOf(m,l.variant),en=EN[m.id]||m.name;return `<div class="cr"><span class="q">${l.q}×</span><span class="n"><b>${esc(lineLabel(l))}</b><i>${esc(en)}${v&&ENV[v.k]?' · '+ENV[v.k]:''}</i></span><span class="p">${eur(lineUnit(l)*l.q)}</span></div>`}).join('')}</div>
    <div class="ct"><span>Total</span><b>${eur(cartTotal())}</b></div><div class="cx">Touchez pour fermer · <i>Tap to close</i></div></div>`;
   el.onclick=()=>el.remove();document.body.appendChild(el)}
-$('#showcli').onclick=showCustomer;
+$('#showcli').onclick=showCustomer;$('#showcli').hidden=!SHOWCLI();
 function quickValidate(o){if(!o)return;o.status='done';o.doneAt=Date.now();push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();toast(`${pad(o.n)} validée${o.pager?' · bipeur '+o.pager+' libre':''}`)}
 $('#catalog').onclick=e=>{const qv=e.target.closest('[data-qv]');if(qv)return quickValidate(S.orders.find(x=>x.id===qv.dataset.qv));if(e.target.closest('[data-reset]'))return closeDay();if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);if(m&&m.pickOf)return openPick(m);
   if(m.deposit)return addLine(m,{},1);
@@ -1010,6 +1012,7 @@ function renderBilan(){
   $('#v-bilan').innerHTML=`<div class="lbl" style="margin-bottom:8px">Journée ouverte le ${d} à ${hm(S.dayStart)}</div>
    <div class="panel" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b style="flex:1;min-width:200px">🖨 Imprimante tickets (${IS_IOS?"iPhone : appli Thermer":"Android : appli RawBT"})</b>
      <button class="btn ${PRINT_AUTO()?'btn-primary':'btn-ghost'}" onclick="setPrintAuto(${PRINT_AUTO()?0:1})">${PRINT_AUTO()?'Impression auto : OUI':'Impression auto : NON'}</button>
+     <button class="btn ${SHOWCLI()?'btn-primary':'btn-ghost'}" onclick="setShowCli(${SHOWCLI()?0:1})">${SHOWCLI()?'Bouton « Montrer au client » : OUI':'Bouton « Montrer au client » : NON'}</button>
      <button class="btn ${KITCHEN_PRINT()?'btn-primary':'btn-ghost'}" onclick="try{localStorage.setItem('fc-print-kitchen',KITCHEN_PRINT()?'0':'1')}catch(e){};toast(KITCHEN_PRINT()?'Ticket cuisine imprimé en plus':'Ticket client seul');renderBilan()">${KITCHEN_PRINT()?'Ticket cuisine : OUI':'Ticket cuisine : NON'}</button>
      <button class="btn btn-ghost" onclick="printTicket({id:'test',n:999,t:Date.now(),pager:'12',status:'prep',doneB:-1,lines:[{id:'cab',variant:'formule',q:1,u:17,b:0,mix:[]},{id:'beer',variant:'g',q:1,u:6,b:0}],total:23,pay:'cb',given:23,extra:[]})">Ticket test</button></div>
    <div class="kpis">
