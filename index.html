@@ -562,7 +562,7 @@ function renderCatalog(){
 function openPick(g){const list=MENU.filter(x=>x.pick===g.pickOf);
   sheet(`<div style="grid-column:1/-1"><h2 style="margin:0 0 12px">${esc(g.name)}</h2><div class="pickgrid">${list.map(x=>`<button class="pk" data-pk="${x.id}" style="--c:${x.col}">${PHOTO[x.id]?`<span class="pkimg" style="background-image:url(${PHOTO[x.id]})"></span>`:''}<b>${esc(x.name)}</b><span>${esc(x.sub)}</span><em>${price(x.id)==null?'à définir':eur(price(x.id))}</em></button>`).join('')}</div>
     <button class="btn btn-ghost" data-x style="width:100%;margin-top:12px">Fermer</button></div>`,e=>{const b=e.target.closest('[data-pk]');if(b){addLine(M(b.dataset.pk),{},1);closeSheet();return}if(e.target.closest('[data-x]'))closeSheet()})}
-function quickValidate(o){if(!o)return;o.status='done';push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();toast(`${pad(o.n)} validée${o.pager?' · bipeur '+o.pager+' libre':''}`)}
+function quickValidate(o){if(!o)return;o.status='done';o.doneAt=Date.now();push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();toast(`${pad(o.n)} validée${o.pager?' · bipeur '+o.pager+' libre':''}`)}
 $('#catalog').onclick=e=>{const qv=e.target.closest('[data-qv]');if(qv)return quickValidate(S.orders.find(x=>x.id===qv.dataset.qv));if(e.target.closest('[data-reset]'))return closeDay();if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);if(m&&m.pickOf)return openPick(m);
   if(m.deposit)return addLine(m,{},1);
   if(m.v||m.spicy||m.cheddar||m.cup||m.mix)return openItem(m);
@@ -655,7 +655,8 @@ function closeDay(){const s=stats();
     S.orders.filter(o=>o.status==='prep'||o.status==='ready').forEach(o=>push({t:'status',id:o.id,status:'done'}));
     S.orders=[];S.counter=0;S.dayStart=Date.now();addTo=null;cart=[];save();updateBadge();renderCart();renderObar();if(typeof view!=='undefined'&&view==='bilan')renderBilan();toast('Caisse remise à zéro')})}
 function renderObar(){
-  const list=S.orders.filter(o=>o.n&&o.status!=='cancel'&&!o.hidden).slice().reverse().slice(0,40);
+  const now=Date.now();
+  const list=S.orders.filter(o=>o.n&&o.status!=='cancel'&&!o.hidden&&!(o.status==='done'&&now-(o.doneAt||o.t)>3*60e3)).slice().reverse().slice(0,40);
   const nDone=list.filter(o=>o.status==='done').length;
   $('#obar').innerHTML=list.length?`<span class="lbl">Commandes</span>`+(nDone?`<button class="onum" data-clear style="color:#c62828"><b>✕</b><small>Effacer remises</small></button>`:'')+list.map(o=>`<span class="ochip"><button class="onum ${o.status}" data-on="${o.id}"><b>${pad(o.n)}</b><small>${o.pager?'Bip '+esc(o.pager):ST[o.status]}</small></button>${o.status==='prep'||o.status==='ready'?`<button class="qv" data-qv="${o.id}" aria-label="Valider ${pad(o.n)}">✓</button>`:''}</span>`).join(''):'';
   $('#obar').insertAdjacentHTML('beforeend',`<button class="onum" data-reset style="margin-left:auto;color:#c62828"><b>↺</b><small>Remise à zéro</small></button>`);
@@ -674,7 +675,7 @@ function openOrder(id){
   e=>{const t=e.target.closest('button');if(!t)return;
     if('x' in t.dataset)closeSheet();
     if('hide' in t.dataset){o.hidden=true;save();renderObar();closeSheet();toast(`Commande ${pad(o.n)} retirée de la liste`)}
-    if('given' in t.dataset){o.status='done';push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();closeSheet();toast(`Commande ${pad(o.n)} validée${o.pager?' · bipeur '+o.pager+' libre':''}`)}
+    if('given' in t.dataset){o.status='done';o.doneAt=Date.now();push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();closeSheet();toast(`Commande ${pad(o.n)} validée${o.pager?' · bipeur '+o.pager+' libre':''}`)}
     if('add' in t.dataset){addTo=o.id;cart=[];renderCart();closeSheet();toast(`Ajout à la commande ${pad(o.n)}`)}
     if('del' in t.dataset)confirmBox(`Supprimer la commande ${pad(o.n)} ?`,`Elle disparaît de l’écran cuisine et ${eur(oTotal(o))} sont retirés du chiffre du jour (elle reste notée « annulée » dans l’historique).${oTotal(o)>0?' Pensez à rembourser le client.':''}`,'Supprimer',()=>{o.status='cancel';push({t:'status',id:o.id,status:'cancel'});if(addTo===o.id)addTo=null;save();updateBadge();renderCart();renderObar();toast(`Commande ${pad(o.n)} supprimée`)})});
 }
@@ -686,7 +687,7 @@ $('#closecart').onclick=()=>$('#cart').classList.remove('open');
 $('#pay').onclick=$('#mpay').onclick=()=>{if(cart.length)openPay()};
 
 /* ---------- Encaissement ---------- */
-const PAGER_FREE_MS=10*60e3;
+const PAGER_FREE_MS=30*60e3;
 function busyPagers(){const now=Date.now();return new Set(S.orders.filter(o=>(o.status==='prep'||o.status==='ready')&&o.pager&&now-o.t<PAGER_FREE_MS).map(o=>String(o.pager)))}
 function openPay(){
   const total=cartTotal(),prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar');
@@ -1101,13 +1102,13 @@ async function connectPin(v){
 
 
 /* Rappel : commande pas validée au bout de 10 minutes */
-const REMIND_MS=10*60e3;let remShown=null;
+const REMIND_MS=30*60e3;let remShown=null;
 function remindCheck(){
   const now=Date.now();let n=0;
-  S.orders.forEach(o=>{if(o.n&&(o.status==='prep'||o.status==='ready')&&now-o.t>=REMIND_MS){o.status='done';push({t:'status',id:o.id,status:'done'});n++}});
+  S.orders.forEach(o=>{if(o.n&&(o.status==='prep'||o.status==='ready')&&now-o.t>=REMIND_MS){o.status='done';o.doneAt=Date.now();push({t:'status',id:o.id,status:'done'});n++}});
   if(n){save();updateBadge();renderObar()}
 }
-setInterval(remindCheck,20000);setTimeout(remindCheck,3000);
+setInterval(()=>{remindCheck();renderObar()},20000);setTimeout(remindCheck,3000);
 
 /* Alerte obligatoire à la caisse : commande prête → il faut valider */
 /* File des bips : gardée en mémoire même si la caisse se recharge, une alerte ne part que sur « Bipé » */
