@@ -410,7 +410,7 @@ header .logo{min-width:0}
 <body>
 <div class="app">
   <header>
-    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.12-21h</small></div>
+    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.13</small></div>
     <button class="sync off" id="sync" type="button"><i></i><span>Cuisine non connectée</span></button>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" id="t-caisse" aria-selected="true" data-v="caisse">Caisse</button>
@@ -1318,6 +1318,215 @@ checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibil
   poll();setInterval(poll,3000);
 })();
 </script>
+
+<script>
+/* =====================================================================
+   v9.13 — Stock du jour · Fond de caisse & comptage · Ticket Z ·
+            Heures de rush · Allergènes
+   ===================================================================== */
+S.stock=S.stock||{};S.fond=S.fond==null?null:S.fond;S.count=S.count||null;S.zNum=S.zNum||0;S.alg=S.alg||null;
+if(S.stockAlert==null)S.stockAlert=10;
+
+/* ---------- STOCK DU JOUR ---------- */
+const STK=()=>MENU.filter(m=>!m.pickOf&&!m.deposit&&m.id!=='cupsell'&&m.poste);
+function soldOf(id){let n=0;S.orders.forEach(o=>{if(o.status==='cancel')return;o.lines.forEach(l=>{if(l.id===id)n+=l.q})});return n}
+function inCart(id){return cart.reduce((s,l)=>s+(l.id===id?l.q:0),0)}
+function stockLeft(id,withCart){const st=S.stock[id];if(st==null||st==='')return null;return st-soldOf(id)-(withCart?inCart(id):0)}
+function decorateStock(){
+  document.querySelectorAll('#menu .item[data-id]').forEach(b=>{
+    b.querySelector('.stk')?.remove();b.classList.remove('out','low');
+    const m=M(b.dataset.id);let left=null;
+    if(m&&m.pickOf){const kids=MENU.filter(x=>x.pick===m.pickOf),ls=kids.map(x=>stockLeft(x.id,true));if(ls.length&&ls.every(x=>x!=null&&x<=0))left=0;else return}
+    else left=stockLeft(b.dataset.id,true);
+    if(left==null)return;
+    const s=document.createElement('span');s.className='stk';
+    if(left<=0){b.classList.add('out');s.textContent='ÉPUISÉ'}
+    else{s.textContent='Reste '+left;if(left<=S.stockAlert)b.classList.add('low')}
+    b.appendChild(s)});
+  const low=STK().map(m=>[m,stockLeft(m.id,false)]).filter(([m,l])=>l!=null&&l<=S.stockAlert);
+  let bn=$('#stkban');
+  if(!low.length){bn&&bn.remove();return}
+  if(!bn){bn=document.createElement('div');bn.id='stkban';$('#menu').prepend(bn)}
+  bn.innerHTML='⚠ '+low.map(([m,l])=>l<=0?`<b>${esc(m.name)} : épuisé</b>`:`${esc(m.name)} : plus que <b>${l}</b>`).join(' · ');
+}
+const _rcat=renderCatalog;renderCatalog=function(){_rcat();decorateStock()};
+const _rcart=renderCart;renderCart=function(){_rcart();decorateStock()};
+let _stkBlock=0;
+const _addLine=addLine;addLine=function(m,o,q,silent){
+  if(m&&m.id==='cupin'&&Date.now()-_stkBlock<300)return;
+  const left=m?stockLeft(m.id,true):null;
+  if(left!=null&&left<q){_stkBlock=Date.now();return toast(left<=0?`${m.name} : épuisé`:`${m.name} : il n'en reste que ${left}`,2500)}
+  return _addLine(m,o,q,silent)};
+$('#catalog').addEventListener('click',e=>{const b=e.target.closest('.item.out');if(!b)return;e.stopPropagation();e.preventDefault();
+  toast('Épuisé · modifiez le stock dans Bilan si besoin',2500)},true);
+const _openPick=openPick;openPick=function(g){_openPick(g);
+  document.querySelectorAll('#layer [data-pk]').forEach(b=>{const l=stockLeft(b.dataset.pk,true);if(l==null)return;
+    const s=document.createElement('small');s.className='pkstk';s.textContent=l<=0?'ÉPUISÉ':'Reste '+l;b.appendChild(s);if(l<=0)b.classList.add('out')})};
+function stockPanel(){
+  return `<div class="panel" id="p-stock"><h3>📦 Stock du jour</h3>
+   <p class="hint" style="margin-top:0">Tapez le nombre de portions préparées. Laissez vide pour ne pas suivre un produit. Le bouton devient orange sous le seuil d'alerte, puis gris quand il n'y en a plus.</p>
+   <label class="tarif"><span><b>Alerte quand il reste</b></span><span class="tin"><input id="stkal" inputmode="numeric" value="${S.stockAlert}"> </span></label>
+   <table><thead><tr><th>Produit</th><th class="r">Prévu</th><th class="r">Vendu</th><th class="r">Reste</th></tr></thead><tbody>
+   ${STK().map(m=>{const st=S.stock[m.id],sold=soldOf(m.id),l=st==null?null:st-sold;
+     return `<tr><td>${esc(m.name)}</td><td class="r"><input class="stkin" data-stk="${m.id}" inputmode="numeric" value="${st==null?'':st}" placeholder="—"></td><td class="r">${sold}</td><td class="r"><b style="color:${l==null?'inherit':l<=0?'#c62828':l<=S.stockAlert?'#d97706':'inherit'}">${l==null?'—':l}</b></td></tr>`}).join('')}
+   </tbody></table>
+   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="stkclr">Effacer tous les stocks</button></div></div>`}
+
+/* ---------- FOND DE CAISSE + COMPTAGE ---------- */
+const DENOM=[[100,'Billets de 100 €'],[50,'Billets de 50 €'],[20,'Billets de 20 €'],[10,'Billets de 10 €'],[5,'Billets de 5 €'],[2,'Pièces de 2 €'],[1,'Pièces de 1 €'],[.5,'Pièces de 50 c'],[.2,'Pièces de 20 c'],[.1,'Pièces de 10 c'],[.05,'Pièces de 5 c'],[.02,'Pièces de 2 c'],[.01,'Pièces de 1 c']];
+function cashState(){const s=stats(),fond=S.fond||0,exp=fond+s.cash,cnt=S.count?S.count.total:null;return {s,fond,exp,cnt,ecart:cnt==null?null:Math.round((cnt-exp)*100)/100}}
+function ecartTxt(e){return e==null?'':Math.abs(e)<.005?'✓ Juste':e<0?'Il manque '+eur(-e):'En trop '+eur(e)}
+function cashPanel(){const c=cashState();
+  return `<div class="panel" id="p-cash"><h3>💶 Caisse espèces</h3>
+   <label class="tarif"><span><b>Fond de caisse du matin</b></span><span class="tin"><input id="fondin" inputmode="decimal" value="${S.fond==null?'':String(S.fond).replace('.',',')}" placeholder="0"> €</span></label>
+   <table><tbody>
+    <tr><td>Fond de caisse</td><td class="r">${eur(c.fond)}</td></tr>
+    <tr><td>+ Espèces encaissées</td><td class="r">${eur(c.s.cash)}</td></tr>
+    <tr><td><b>= Doit être dans le tiroir</b></td><td class="r"><b>${eur(c.exp)}</b></td></tr>
+    ${c.cnt!=null?`<tr><td>Compté à ${hm(S.count.t)}</td><td class="r">${eur(c.cnt)}</td></tr>
+    <tr><td><b>Écart</b></td><td class="r"><b class="ecart ${Math.abs(c.ecart)<.005?'ok':c.ecart<0?'ko':'plus'}">${ecartTxt(c.ecart)}</b></td></tr>`:''}
+   </tbody></table>
+   <button class="btn btn-primary" id="countbtn" style="width:100%;margin-top:10px">🧮 Compter la caisse</button></div>`}
+function openCount(){const prev=(S.count&&S.count.detail)||{};
+  sheet(`<div style="grid-column:1/-1"><h2 style="margin:0 0 4px">Compter la caisse</h2><p class="hint" style="margin:0 0 10px">Tapez le nombre de billets et de pièces. Le total se calcule tout seul.</p>
+   <div class="cntgrid">${DENOM.map(([v,l])=>`<label class="cntrow"><span>${l}</span><input data-dn="${v}" inputmode="numeric" value="${prev[v]||''}" placeholder="0"><em data-st="${v}"></em></label>`).join('')}</div>
+   <div class="cnttot"><span>Total compté</span><b id="cnttot">0 €</b></div><div class="cnttot sm"><span>Doit être dans le tiroir</span><b>${eur(cashState().exp)}</b></div><div class="cnttot sm"><span>Écart</span><b id="cntec"></b></div>
+   <div class="row2" style="margin-top:12px"><button class="btn btn-ghost" data-x>Annuler</button><button class="btn btn-primary" data-ok>Enregistrer</button></div></div>`,
+   e=>{if(e.target.closest('[data-x]'))closeSheet();if(e.target.closest('[data-ok]')){const d={};let t=0;document.querySelectorAll('#layer [data-dn]').forEach(i=>{const n=parseInt(i.value)||0;if(n){d[i.dataset.dn]=n;t+=n*+i.dataset.dn}});
+     S.count={total:Math.round(t*100)/100,t:Date.now(),detail:d};save();closeSheet();const c=cashState();toast('Comptage enregistré · '+ecartTxt(c.ecart),3500);renderBilan()}},'single');
+  const upd=()=>{let t=0;document.querySelectorAll('#layer [data-dn]').forEach(i=>{const n=parseInt(i.value)||0,v=n*+i.dataset.dn;t+=v;$(`#layer [data-st="${i.dataset.dn}"]`).textContent=n?eur(v):''});
+    t=Math.round(t*100)/100;$('#cnttot').textContent=eur(t);const e=Math.round((t-cashState().exp)*100)/100;const el=$('#cntec');el.textContent=ecartTxt(e);el.className='ecart '+(Math.abs(e)<.005?'ok':e<0?'ko':'plus')};
+  $('#layer .sheet').addEventListener('input',upd);upd()}
+
+/* ---------- HEURES DE RUSH ---------- */
+function hourly(list){const h={};(list||S.orders).forEach(o=>{if(o.status==='cancel')return;const by={};
+  o.lines.forEach(l=>{if(l.id==='cupin'||l.id==='cupout')return;by[l.b||0]=(by[l.b||0]||0)+l.u*l.q});
+  let any=false;Object.keys(by).forEach(b=>{const t=+b?(((o.extra||[]).find(x=>x.b==b))||{}).t||o.t:o.t,k=new Date(t).getHours();h[k]=h[k]||{v:0,n:0};h[k].v+=by[b];if(by[b]>0)any=true});
+  if(any){const k=new Date(o.t).getHours();h[k]=h[k]||{v:0,n:0};h[k].n++}});return h}
+function rushPanel(){const h=hourly(),ks=Object.keys(h).map(Number);
+  const past=S.archives.filter(a=>a.hours),avg={};past.forEach(a=>Object.entries(a.hours).forEach(([k,x])=>{avg[k]=(avg[k]||0)+x.v/past.length}));
+  const all=[...new Set([...ks,...Object.keys(avg).map(Number)])].sort((a,b)=>a-b);
+  if(!all.length)return `<div class="panel"><h3>⏱ Heures de rush</h3><div class="empty">Pas encore de vente.</div></div>`;
+  const mx=Math.max(1,...all.map(k=>Math.max(h[k]?h[k].v:0,avg[k]||0)));
+  const peak=ks.length?ks.reduce((a,b)=>h[b].v>h[a].v?b:a):null;
+  return `<div class="panel"><h3>⏱ Heures de rush</h3>
+   ${peak!=null?`<p class="hint" style="margin-top:0">Plus gros rush aujourd'hui : <b>${peak}h – ${peak+1}h</b> (${h[peak].n} commandes, ${eur(h[peak].v)}).</p>`:''}
+   <div class="rush">${all.map(k=>{const x=h[k]||{v:0,n:0};return `<div class="rr ${k===peak?'pk':''}"><span class="rh">${k}h</span><span class="rb"><i style="width:${x.v/mx*100}%"></i>${avg[k]!=null?`<u style="width:${avg[k]/mx*100}%"></u>`:''}</span><span class="rv">${x.n} cmd · ${eur(x.v)}</span></div>`}).join('')}</div>
+   ${past.length?`<p class="hint">Trait fin : moyenne des ${past.length} jour${past.length>1?'s':''} précédent${past.length>1?'s':''}.</p>`:''}</div>`}
+
+/* ---------- TICKET Z / X ---------- */
+function reportRows(final){const s=stats(),c=cashState(),now=Date.now(),cx=S.orders.filter(o=>o.status==='cancel'),cxv=cx.reduce((a,o)=>a+oTotal(o),0),cupP=price('cup'),h=hourly();
+  const R=[];const P=(t,a,b)=>R.push({t,a,b});
+  P('logo');P('big',final?'TICKET Z N° '+String(S.zNum+1).padStart(4,'0'):'TICKET X (provisoire)');
+  P('c','Journee du '+new Date(S.dayStart).toLocaleDateString('fr-FR'));P('c','Ouverture '+hm(S.dayStart)+' - '+(final?'Cloture ':'Edite a ')+hm(now));P('hr');
+  P('bold','VENTES TTC (hors consigne)',peur(s.sales));P('row','Commandes',String(s.nOrders));P('row','Panier moyen',peur(s.nOrders?s.sales/s.nOrders:0));
+  P('row','Annulations',cx.length+' ('+peur(cxv)+')');P('hr');
+  P('sec','ENCAISSEMENTS');P('row','Carte bancaire',peur(s.cb));P('row','Especes',peur(s.cash));P('bold','Total encaisse',peur(s.cb+s.cash));P('hr');
+  P('sec','TIROIR ESPECES');P('row','Fond de caisse',peur(c.fond));P('row','+ Especes encaissees',peur(s.cash));P('bold','= Attendu',peur(c.exp));
+  if(c.cnt!=null){P('row','Compte ('+hm(S.count.t)+')',peur(c.cnt));P('bold','Ecart',Math.abs(c.ecart)<.005?'JUSTE':(c.ecart<0?'MANQUE ':'EN TROP ')+peur(Math.abs(c.ecart)))}else P('row','Compte','non fait');
+  P('hr');P('sec','ECO CUP');P('row','Donnes',String(s.cupIn));P('row','Rendus',String(s.cupOut));P('row','Consigne gardee',peur((s.cupIn-s.cupOut)*cupP));P('hr');
+  P('sec','VENTES PAR ARTICLE');s.rows.forEach(([k,v])=>P('row',v.q+'x '+k,peur(v.v)));P('hr');
+  const ks=Object.keys(h).map(Number).sort((a,b)=>a-b);if(ks.length){P('sec','VENTES PAR HEURE');ks.forEach(k=>P('row',k+'h-'+(k+1)+'h  '+h[k].n+' cmd',peur(h[k].v)));P('hr')}
+  P('c','Imprime le '+new Date(now).toLocaleDateString('fr-FR')+' a '+hm(now));
+  return R}
+function escposReport(R){const W=42,B=[],T=s=>{for(const ch of noAcc(s))B.push(ch.charCodeAt(0))},C=(...a)=>B.push(...a),NL=()=>B.push(10);
+  const row=(l,r)=>{l=noAcc(l);r=noAcc(r||'');const sp=W-r.length;if(l.length>sp-1)l=l.slice(0,sp-1);T(l.padEnd(sp)+r);NL()};
+  C(27,64);R.forEach(x=>{
+    if(x.t==='logo'){C(27,97,1);if(LOGO_RASTER){B.push(...LOGO_RASTER);NL()}else{C(27,69,1);C(29,33,17);T('FISH & CHIPS');NL();C(29,33,0);C(27,69,0)}T('Monaco - Marche de Noel');NL();C(27,97,0)}
+    else if(x.t==='big'){C(27,97,1);C(27,69,1);C(29,33,17);T(x.a);NL();C(29,33,0);C(27,69,0);C(27,97,0)}
+    else if(x.t==='c'){C(27,97,1);T(x.a);NL();C(27,97,0)}
+    else if(x.t==='hr'){T('-'.repeat(W));NL()}
+    else if(x.t==='sec'){C(27,69,1);T(x.a);NL();C(27,69,0)}
+    else if(x.t==='bold'){C(27,69,1);row(x.a,x.b);C(27,69,0)}
+    else row(x.a,x.b)});
+  NL();NL();NL();NL();C(29,86,66,0);let bin='';B.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin)}
+function imgReport(R){const W=576,lh=34,cv=document.createElement('canvas');cv.width=W;cv.height=R.length*lh+160;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,cv.height);c.fillStyle='#000';let y=40;
+  R.forEach(x=>{c.font=(x.t==='big'?'bold 34px':x.t==='bold'||x.t==='sec'?'bold 24px':'24px')+' Helvetica,Arial,sans-serif';
+    if(x.t==='logo'){c.textAlign='center';c.font='bold 36px Helvetica,Arial';c.fillText('FISH & CHIPS',W/2,y);y+=lh;c.font='22px Helvetica,Arial';c.fillText('Monaco · Marché de Noël',W/2,y)}
+    else if(x.t==='big'||x.t==='c'){c.textAlign='center';c.fillText(x.a,W/2,y)}
+    else if(x.t==='hr'){c.fillRect(10,y-10,W-20,2)}
+    else{c.textAlign='left';c.fillText(x.a,14,y);if(x.b){c.textAlign='right';c.fillText(x.b,W-14,y)}}
+    y+=x.t==='big'?lh+8:lh});return cv}
+function printReport(final){try{const R=reportRows(final);
+  if(IS_IOS){const cv=imgReport(R),url=cv.toDataURL('image/png'),bin=atob(url.split(',')[1]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const f=new File([u8],(final?'ticket-z':'ticket-x')+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const w=window.open();if(w)w.document.write(`<img src="${url}" style="width:100%">`)}return}
+  window.location.href='intent:base64,'+escposReport(R)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}catch(e){toast('Impression impossible')}}
+
+/* Clôture : ticket Z imprimé automatiquement, fond / comptage / heures archivés */
+closeDay=function(){const s=stats(),c=cashState();
+  confirmBox('Clôturer et remettre à zéro ?',`Le ticket Z est imprimé (${eur(s.sales)}, ${s.nOrders} commandes${c.cnt==null?', caisse pas encore comptée':' · '+ecartTxt(c.ecart)}). Puis la caisse repart de zéro : numéros à 001, bipeurs libres, stocks effacés.`,'Imprimer le Z et remettre à zéro',()=>{
+    printReport(true);S.zNum++;
+    const cl={z:S.zNum,start:S.dayStart,end:Date.now(),ca:s.sales,cb:s.cb,cash:s.cash,n:s.nOrders,cupIn:s.cupIn,cupOut:s.cupOut,fond:c.fond,counted:c.cnt,ecart:c.ecart,hours:hourly()};
+    S.archives.push(cl);push({t:'closure',data:{...cl,rows:s.rows}});
+    S.orders.filter(o=>o.status==='prep'||o.status==='ready').forEach(o=>push({t:'status',id:o.id,status:'done'}));
+    S.orders=[];S.counter=0;S.dayStart=Date.now();S.count=null;S.stock={};addTo=null;cart=[];save();updateBadge();renderCart();renderObar();if(view==='bilan')renderBilan();toast('Ticket Z imprimé · caisse remise à zéro',3000)})};
+
+/* ---------- ALLERGÈNES ---------- */
+const ALG=[['gluten','Gluten','Gluten','🌾'],['crust','Crustacés','Crustaceans','🦐'],['oeuf','Œufs','Eggs','🥚'],['poisson','Poisson','Fish','🐟'],['arach','Arachides','Peanuts','🥜'],['soja','Soja','Soy','🫘'],['lait','Lait','Milk','🥛'],['noix','Fruits à coque','Tree nuts','🌰'],['celeri','Céleri','Celery','🥬'],['moutarde','Moutarde','Mustard','🟡'],['sesame','Sésame','Sesame','⚪'],['sulfites','Sulfites','Sulphites','🍷'],['lupin','Lupin','Lupin','🌼'],['mollusq','Mollusques','Molluscs','🦑']];
+const ALG_DEF={cab:['gluten','poisson'],aig:['gluten','poisson'],shk:['gluten','poisson'],enc:['gluten','mollusq'],sj:['gluten','mollusq'],mix:['gluten','poisson','mollusq'],sal:['poisson','gluten'],pf:[],gf:[],
+  's-tartare':['oeuf','moutarde'],'s-mayo':['oeuf','moutarde'],'s-ketchup':[],'s-moutarde':['moutarde','sulfites'],'s-bbq':['moutarde'],'s-samourai':['oeuf','moutarde'],'x-cheddar':['lait'],beer:['gluten']};
+const ALG_ITEMS=()=>[...MENU.filter(m=>m.poste==='fry'||m.poste==='salmon'||m.poste==='chips').map(m=>[m.id,m.name]),['s-tartare','Sauce tartare'],...SAUCES.map(s=>['s-'+s.k,'Sauce '+s.label]),['x-cheddar','Supplément cheddar'],['beer','Bière Monte Carlo']];
+const algOf=id=>(S.alg&&S.alg[id])||ALG_DEF[id]||[];
+function openAlg(edit){
+  const body=ALG_ITEMS().map(([id,name])=>{const a=algOf(id);
+    return `<div class="algrow"><b>${esc(name)}</b><div class="algchips">${edit?ALG.map(([k,fr,,ic])=>`<button class="algc ${a.includes(k)?'on':''}" data-al="${id}" data-k="${k}">${ic} ${fr}</button>`).join('')
+      :a.length?a.map(k=>{const x=ALG.find(y=>y[0]===k);return `<span class="algc on">${x[3]} ${x[1]} <i>· ${x[2]}</i></span>`}).join(''):'<span class="algnone">Aucun des 14 allergènes · <i>None of the 14 allergens</i></span>'}</div></div>`}).join('');
+  sheet(`<div style="grid-column:1/-1"><h2 style="margin:0">⚠ Allergènes · <i style="font-weight:400">Allergens</i></h2>
+   <div class="alglist">${body}</div>
+   <p class="algnote">Toutes nos fritures sont cuites dans la même huile : traces possibles de gluten, poisson et mollusques.<br><i>All fried food shares the same oil: may contain traces of gluten, fish and molluscs.</i></p>
+   ${edit?'<p class="hint" style="color:#c62828"><b>À vérifier avec les étiquettes et fiches de vos fournisseurs.</b> Touchez un allergène pour l\'ajouter ou l\'enlever.</p>':''}
+   <div class="row2"><button class="btn btn-ghost" data-ed>${edit?'✓ Terminé':'✎ Modifier'}</button><button class="btn btn-primary" data-x>Fermer</button></div></div>`,
+   e=>{const c=e.target.closest('[data-al]');if(c){const id=c.dataset.al,k=c.dataset.k;S.alg=S.alg||{};const a=algOf(id).slice(),i=a.indexOf(k);if(i<0)a.push(k);else a.splice(i,1);S.alg[id]=a;save();c.classList.toggle('on');return}
+     if(e.target.closest('[data-ed]'))return openAlg(!edit);if(e.target.closest('[data-x]'))closeSheet()},'single')}
+const _robar=renderObar;renderObar=function(){_robar();const r=$('#obar [data-reset]');if(r)r.insertAdjacentHTML('beforebegin',`<button class="onum" data-alg style="margin-left:auto"><b>⚠</b><small>Allergènes</small></button>`);if(r)r.style.marginLeft='0'};
+$('#catalog').addEventListener('click',e=>{if(e.target.closest('[data-alg]')){e.stopPropagation();openAlg(false)}},true);
+
+/* ---------- Bilan : nouveaux panneaux ---------- */
+const _rbil=renderBilan;renderBilan=function(){_rbil();
+  const cols=$('#v-bilan .cols');if(cols)cols.insertAdjacentHTML('afterbegin',cashPanel()+stockPanel()+rushPanel());
+  const bar=$('#copyz')?.parentNode;if(bar)bar.insertAdjacentHTML('afterbegin',`<button class="btn btn-ghost" id="printx">🖨 Ticket X (bilan en cours)</button>`);
+  $('#closeday')&&($('#closeday').textContent='🖨 Ticket Z et clôture');
+  $('#printx')&&($('#printx').onclick=()=>printReport(false));
+  $('#countbtn')&&($('#countbtn').onclick=openCount);
+  $('#stkclr')&&($('#stkclr').onclick=()=>{S.stock={};save();renderBilan();renderCatalog();toast('Stocks effacés')});
+  $('#fondin')&&($('#fondin').onchange=e=>{const v=num(e.target.value);S.fond=v;save();renderBilan();toast('Fond de caisse enregistré')});
+  $('#stkal')&&($('#stkal').onchange=e=>{const v=parseInt(e.target.value);S.stockAlert=isNaN(v)?10:v;save();renderBilan();renderCatalog()});
+  document.querySelectorAll('#v-bilan .stkin').forEach(i=>i.onchange=()=>{const v=parseInt(i.value);if(isNaN(v))delete S.stock[i.dataset.stk];else S.stock[i.dataset.stk]=v;save();renderCatalog();renderBilan();toast('Stock enregistré')});
+};
+renderCatalog();renderObar();
+</script>
+<style>
+#menu .item .stk{position:absolute;top:6px;right:6px;z-index:3;background:#1b1b1b;color:#fff;font-size:12px;font-weight:800;padding:3px 7px;border-radius:999px;letter-spacing:.02em}
+#menu .item.low .stk{background:#d97706}
+#menu .item.out{filter:grayscale(1);opacity:.45}
+#menu .item.out .stk{background:#c62828;font-size:14px}
+#stkban{background:#fff4e0;border:2px solid #d97706;color:#7a3e00;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:16px;line-height:1.35}
+.pk .pkstk{display:block;font-weight:800;color:#d97706;margin-top:2px}.pk.out{filter:grayscale(1);opacity:.4;pointer-events:none}
+.stkin{width:64px;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink)}
+.ecart.ok{color:#2c8a57}.ecart.ko{color:#c62828}.ecart.plus{color:#d97706}
+.cntgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+@media (max-width:560px){.cntgrid{grid-template-columns:1fr}}
+.cntrow{display:grid;grid-template-columns:1fr 70px 70px;align-items:center;gap:8px;font-size:15px}
+.cntrow input{padding:10px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:18px;text-align:center;background:var(--surface);color:var(--ink);width:100%}
+.cntrow em{font-style:normal;text-align:right;color:var(--muted,#7a6a70);font-size:14px}
+.cnttot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:20px;padding:12px 14px;border-radius:12px;background:var(--surface-2)}
+.cnttot b{font-size:26px}.cnttot.sm{margin-top:6px;font-size:16px;padding:8px 14px}.cnttot.sm b{font-size:18px}
+.rush{display:grid;gap:5px}
+.rr{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;font-size:14px}
+.rr .rb{position:relative;height:20px;background:var(--surface-2);border-radius:6px;overflow:hidden}
+.rr .rb i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:6px}
+.rr .rb u{position:absolute;left:0;bottom:0;height:4px;background:#1b1b1b;opacity:.55}
+.rr.pk .rh,.rr.pk .rv{font-weight:800}.rr.pk .rb i{background:#d97706}
+.rr .rv{white-space:nowrap;color:var(--muted,#7a6a70)}
+.alglist{display:grid;gap:10px;margin:12px 0;max-height:60vh;overflow:auto}
+.algrow{border-bottom:1px solid var(--line);padding-bottom:8px}.algrow>b{font-size:17px}
+.algchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.algc{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 10px;font-size:14px}
+.algc.on{background:#fff1d6;border-color:#d97706;color:#5a2e00;font-weight:700}.algc i{font-weight:400;opacity:.75}
+button.algc:not(.on){opacity:.55}
+.algnone{color:#2c8a57;font-size:14px}
+.algnote{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:14px;margin:0}
+</style>
 
 </body>
 </html>
