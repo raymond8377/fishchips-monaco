@@ -392,6 +392,7 @@ header .logo{min-width:0}
 .pgb{padding:14px 0;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-size:22px;font-weight:800;color:var(--ink)}
 .pgb.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .pgb.busy{opacity:.3;text-decoration:line-through}
+.npbtn{width:100%;font-size:16px;padding:14px}.npbtn[aria-pressed="true"]{background:#c62828!important;border-color:#c62828!important;color:#fff!important}
 .pgb.busy.on{opacity:1;text-decoration:none}
 .fcinfo{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--surface-2);border:2px solid var(--accent)}
 .fcinfo svg{width:44px;height:44px;flex:none}.fcinfo div{flex:1}.fcinfo b{display:block;font-size:19px}.fcinfo small{color:var(--muted,#7a6a70)}.fcinfo .num{font-size:26px;font-weight:800}
@@ -410,7 +411,7 @@ header .logo{min-width:0}
 <body>
 <div class="app">
   <header>
-    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.13</small></div>
+    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.14</small></div>
     <button class="sync off" id="sync" type="button"><i></i><span>Cuisine non connectée</span></button>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" id="t-caisse" aria-selected="true" data-v="caisse">Caisse</button>
@@ -712,7 +713,7 @@ function openPay(){
       e=>{if(e.target.closest('[data-x]'))closeSheet();if(e.target.closest('[data-ok]'))finish('cash',0,'')},'single');
     return;
   }
-  let mode=null,given='',pager='',conso='emporter';
+  let mode=null,given='',pager='',conso='emporter';window._np=false;
   const draw=()=>{
     const g=num(given)||0,rest=Math.round((g-total)*100)/100;
     const notes=[...new Set([total,Math.ceil(total/5)*5,Math.ceil(total/10)*10,Math.ceil(total/20)*20,50,100].filter(v=>v>=total))].slice(0,4);
@@ -725,10 +726,12 @@ function openPay(){
       ${mode==='cash'?`<div class="lbl">Montant reçu</div><div class="cashq">${notes.map(v=>`<button data-g="${v}">${v===total?'Exact':eur(v)}</button>`).join('')}</div>
         <div class="cashin"><input id="given" inputmode="decimal" placeholder="Autre montant" value="${esc(given)}" aria-label="Montant reçu en euros"><span>€</span></div>
         <div class="change ${g?(rest<0?'bad':'good'):''}"><span class="lbl">${rest<0?'Manque':'À rendre'}</span><strong class="num">${g?eur(Math.abs(rest)):'—'}</strong></div>`:''}
+      ${PRINT_AUTO()?`<button type="button" class="paybtn npbtn" data-np aria-pressed="${!!window._np}">${window._np?'🚫 Ticket client : NE PAS IMPRIMER':'🖨 Ticket client : imprimé · toucher pour ne pas imprimer'}</button>`:''}
       <div class="row2"><button class="btn btn-ghost" data-x>Retour</button>
         <button class="btn btn-ok" data-ok ${!mode||(mode==='cash'&&rest<0)?'disabled':''}>Valider la vente</button></div></div>`,
     e=>{const t=e.target.closest('button');if(!t)return;
-      if(t.dataset.cs){conso=t.dataset.cs;draw()}
+      if('np' in t.dataset){window._np=!window._np;draw()}
+      else if(t.dataset.cs){conso=t.dataset.cs;draw()}
       else if(t.dataset.pg){pager=pager===t.dataset.pg?'':t.dataset.pg;draw()}
       else if(t.dataset.m){mode=t.dataset.m;draw()}
       else if(t.dataset.g){given=t.dataset.g;draw()}
@@ -885,6 +888,9 @@ function shareTicket(o,batch){
   const w=window.open();if(w){w.document.write(`<img src="${url}" style="width:100%">`)}else toast('Partage impossible sur cet appareil');
 }
 function printTicket(o,batch){
+  if(window._np){window._np=false;
+    if(o.n&&KITCHEN_PRINT()&&!IS_IOS){try{let bin='';escposKitchen(o,batch).forEach(x=>bin+=String.fromCharCode(x));window.location.href='intent:base64,'+btoa(bin)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}catch(e){}}
+    return}
   try{
     if(IS_IOS){shareTicket(o,batch);return}
     const b64=escposTicket(o,batch);
@@ -901,7 +907,7 @@ function autoDone(o,tot,mode,given,isAdd){
   if(o.pager)parts.push('Bipeur '+o.pager);
   if(mode==='cash'&&given>tot)parts.push('À RENDRE : '+eur(given-tot));
   else if(tot<0)parts.push('Rendez '+eur(-tot));
-  parts.push('ticket imprimé');
+  parts.push(window._np?(o.n&&KITCHEN_PRINT()?'ticket cuisine seul':'sans ticket'):'ticket imprimé');
   toast(parts.join(' · '),mode==='cash'&&given>tot?6000:3000);
 }
 function autoCloseDone(){const s=$('#layer .sheet');clearTimeout(window.acd);window.acd=setTimeout(()=>{if($('#layer .sheet')===s&&s)closeSheet()},4000)}
@@ -914,7 +920,7 @@ function finish(mode,given,pager,conso){
     if(hasPrep)ao.status='prep';
     push({t:'save',id:ao.id});if(hasPrep)push({t:'status',id:ao.id,status:'prep'});
     addTo=null;cart=[];save();renderCart();$('#cart').classList.remove('open');updateBadge();
-    if(PRINT_AUTO()){printTicket(ao,b);autoDone(ao,tot,mode,given,true);return}
+    if(PRINT_AUTO()){autoDone(ao,tot,mode,given,true);setTimeout(()=>printTicket(ao,b),150);return}
     sheet(`<div class="done-n"><span class="lbl">Ajout enregistré</span><div class="big">${pad(ao.n)}</div>${ao.pager?`<span class="pager" style="font-size:18px;margin-top:6px">Bipeur n° ${esc(ao.pager)}</span>`:''}</div>
       <div class="tickets">${hasPrep?kitchenTicket(ao,b):''}${clientTicket(ao,b)}</div>
       <button class="btn btn-ghost" data-print="${ao.id}" data-b="${b}">🖨 Imprimer le ticket</button>
@@ -927,7 +933,7 @@ function finish(mode,given,pager,conso){
   const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:prep?S.counter:null,t:Date.now(),
     lines:cart.map(l=>({...l,u:lineUnit(l),b:0})),total:cartTotal(),pay:mode,given,pager:prep?(pager||''):'',conso:prep?(conso||'emporter'):'',status:prep?'prep':'done',extra:[],batches:0,doneB:-1};
   S.orders.push(o);push({t:'save',id:o.id});save();cart=[];renderCart();$('#cart').classList.remove('open');updateBadge();
-  if(PRINT_AUTO()){printTicket(o);autoDone(o,o.total,mode,given);return}
+  if(PRINT_AUTO()){autoDone(o,o.total,mode,given);setTimeout(()=>printTicket(o),150);return}
   const head=o.n?`<div class="done-n"><span class="lbl">Commande validée · numéro à annoncer</span><div class="big">${pad(o.n)}</div>${o.pager?`<span class="pager" style="font-size:18px;margin-top:6px">Bipeur n° ${esc(o.pager)}</span>`:''}</div>`
     :`<div class="done-n"><span class="lbl">${o.total<0?'Rendez au client':'Opération enregistrée'}</span><div class="big">${eur(Math.abs(o.total))}</div></div>`;
   sheet(`${head}<div class="tickets">${o.n?kitchenTicket(o):''}${clientTicket(o)}</div>
@@ -1494,6 +1500,8 @@ const _rbil=renderBilan;renderBilan=function(){_rbil();
   document.querySelectorAll('#v-bilan .stkin').forEach(i=>i.onchange=()=>{const v=parseInt(i.value);if(isNaN(v))delete S.stock[i.dataset.stk];else S.stock[i.dataset.stk]=v;save();renderCatalog();renderBilan();toast('Stock enregistré')});
 };
 renderCatalog();renderObar();
+/* Sécurité : au retour de l'appli d'impression, on ferme toute fenêtre d'encaissement restée ouverte */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const s=$('#layer .sheet');if(s&&(s.classList.contains('done')||(!cart.length&&s.querySelector('[data-m]'))))closeSheet()}});
 </script>
 <style>
 #menu .item .stk{position:absolute;top:6px;right:6px;z-index:3;background:#1b1b1b;color:#fff;font-size:12px;font-weight:800;padding:3px 7px;border-radius:999px;letter-spacing:.02em}
