@@ -410,7 +410,7 @@ header .logo{min-width:0}
 <body>
 <div class="app">
   <header>
-    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.12-18h</small></div>
+    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.12-21h</small></div>
     <button class="sync off" id="sync" type="button"><i></i><span>Cuisine non connectée</span></button>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" id="t-caisse" aria-selected="true" data-v="caisse">Caisse</button>
@@ -895,6 +895,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');i
   const o=S.orders.find(x=>x.id===b.dataset.print);if(o)printTicket(o,b.dataset.b?+b.dataset.b:undefined)},true);
 /* Impression auto : pas d'écran ticket, juste un message rapide puis retour à la caisse */
 function autoDone(o,tot,mode,given,isAdd){
+  closeSheet();
   const parts=[];
   if(o.n)parts.push((isAdd?'Ajout ':'Commande ')+pad(o.n));
   if(o.pager)parts.push('Bipeur '+o.pager);
