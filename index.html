@@ -1175,7 +1175,7 @@ function dispCart(){dispData=cart.length?{s:'cart',lines:cart.map(l=>({q:l.q,nam
 function dispPaid(o,tot,mode,given){dispData={s:'paid',n:o.n||null,pager:o.pager||'',total:tot,pay:mode,rendu:mode==='cash'&&given>tot?given-tot:0,t:Date.now()};dispSend()}
 const _renderCart=renderCart;renderCart=function(){_renderCart();dispCart()};
 setTimeout(dispCart,1500);
-const _finish=finish;finish=function(mode,given,pager){const tot=cartTotal(),ao=addTo&&S.orders.find(o=>o.id===addTo);_finish(mode,given,pager);
+const _finish=finish;finish=function(mode,given,pager,conso){const tot=cartTotal(),ao=addTo&&S.orders.find(o=>o.id===addTo);_finish(mode,given,pager,conso);
   const o=ao||S.orders[S.orders.length-1];if(o)dispPaid(o,tot,mode,given)};
 $('#sync').onclick=()=>show('bilan');
 setInterval(()=>{flush();pull()},4000);
