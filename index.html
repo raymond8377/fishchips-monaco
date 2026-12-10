@@ -1071,7 +1071,15 @@ function closeSheet(){$('#layer').innerHTML=''}
 function confirmBox(title,txt,label,fn){sheet(`<h3>${esc(title)}</h3><p style="margin:0">${esc(txt)}</p><div class="row2"><button class="btn btn-ghost" data-x>Retour</button><button class="btn btn-danger" data-y>${esc(label)}</button></div>`,
   e=>{if(e.target.closest('[data-x]'))closeSheet();if(e.target.closest('[data-y]')){closeSheet();fn()}},'single')}
 let tt;function toast(m,ms){clearTimeout(tt);document.querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);tt=setTimeout(()=>d.remove(),ms||1500)}
-function show(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
+/* Code secret pour l'onglet Bilan (demandé à chaque ouverture) */
+const BILAN_H='94bf31e98e6ac73e85ad859b135c7284bb3f3d25a44ebd37cd8299f39e32ee7c';let bilanOk=false;
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function askBilan(){sheet(`<h3>Code Bilan</h3><input id="bcode" type="password" inputmode="numeric" autocomplete="off" placeholder="Code secret" aria-label="Code secret" style="font-size:24px;text-align:center;letter-spacing:6px;width:100%;padding:12px;border-radius:10px"><div class="row2" style="margin-top:12px"><button class="btn btn-ghost" data-x>Retour</button><button class="btn btn-primary" data-y>Ouvrir</button></div>`,
+  async e=>{if(e.target.closest('[data-x]'))return closeSheet();if(e.target.closest('[data-y]'))tryBilan()},'single');
+  const i=$('#bcode');i.focus();i.onkeydown=e=>{if(e.key==='Enter')tryBilan()}}
+async function tryBilan(){const i=$('#bcode');if(!i)return;let ok=false;try{ok=await sha(i.value.trim())===BILAN_H}catch(e){}
+  if(ok){bilanOk=true;closeSheet();show('bilan')}else{i.value='';toast('Code incorrect')}}
+function show(v){if(v==='bilan'&&!bilanOk)return askBilan();if(v!=='bilan')bilanOk=false;view=v;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
   ['caisse','cuisine','bilan'].forEach(k=>$('#v-'+k).hidden=k!==v);if(v==='cuisine')renderKitchen();if(v==='bilan')renderBilan();if(v==='caisse')renderObar()}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.v));
 setInterval(()=>{if(view==='cuisine'&&!$('#layer').innerHTML)renderKitchen()},30000);
