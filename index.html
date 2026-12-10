@@ -900,18 +900,20 @@ function printTicket(o,batch){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;e.stopPropagation();
   const o=S.orders.find(x=>x.id===b.dataset.print);if(o)printTicket(o,b.dataset.b?+b.dataset.b:undefined)},true);
 /* Impression auto : pas d'écran ticket, juste un message rapide puis retour à la caisse */
-function autoDone(o,tot,mode,given,isAdd){
+function autoDone(o,tot,mode,given,isAdd,noPrint){
   closeSheet();
   const parts=[];
   if(o.n)parts.push((isAdd?'Ajout ':'Commande ')+pad(o.n));
   if(o.pager)parts.push('Bipeur '+o.pager);
   if(mode==='cash'&&given>tot)parts.push('À RENDRE : '+eur(given-tot));
   else if(tot<0)parts.push('Rendez '+eur(-tot));
-  parts.push(window._np?(o.n&&KITCHEN_PRINT()?'ticket cuisine seul':'sans ticket'):'ticket imprimé');
+  if(noPrint)parts.push('sans ticket');else parts.push(window._np?(o.n&&KITCHEN_PRINT()?'ticket cuisine seul':'sans ticket'):'ticket imprimé');
   toast(parts.join(' · '),mode==='cash'&&given>tot?6000:3000);
 }
 function autoCloseDone(){const s=$('#layer .sheet');clearTimeout(window.acd);window.acd=setTimeout(()=>{if($('#layer .sheet')===s&&s)closeSheet()},4000)}
 function finish(mode,given,pager,conso){
+  /* Retour Eco Cup seul : pas de ticket imprimé */
+  const cupOnly=cart.length>0&&cart.every(l=>l.id==='cupout');if(cupOnly)window._np=false;
   const ao=addTo&&S.orders.find(o=>o.id===addTo);
   if(ao){
     const b=ao.batches+1,tot=cartTotal(),hasPrep=cart.some(l=>M(l.id).poste);
@@ -920,12 +922,12 @@ function finish(mode,given,pager,conso){
     if(hasPrep)ao.status='prep';
     push({t:'save',id:ao.id});if(hasPrep)push({t:'status',id:ao.id,status:'prep'});
     addTo=null;cart=[];save();renderCart();$('#cart').classList.remove('open');updateBadge();
-    if(PRINT_AUTO()){autoDone(ao,tot,mode,given,true);setTimeout(()=>printTicket(ao,b),150);return}
+    if(PRINT_AUTO()){if(cupOnly){autoDone(ao,tot,mode,given,true,true);return}autoDone(ao,tot,mode,given,true);setTimeout(()=>printTicket(ao,b),150);return}
     sheet(`<div class="done-n"><span class="lbl">Ajout enregistré</span><div class="big">${pad(ao.n)}</div>${ao.pager?`<span class="pager" style="font-size:18px;margin-top:6px">Bipeur n° ${esc(ao.pager)}</span>`:''}</div>
       <div class="tickets">${hasPrep?kitchenTicket(ao,b):''}${clientTicket(ao,b)}</div>
       <button class="btn btn-ghost" data-print="${ao.id}" data-b="${b}">🖨 Imprimer le ticket</button>
       <button class="btn btn-primary" data-x>Nouvelle commande</button>`,e=>{if(e.target.closest('[data-x]'))closeSheet()},'done');autoCloseDone();
-    if(PRINT_AUTO())setTimeout(()=>printTicket(ao,b),300);
+    if(PRINT_AUTO()&&!cupOnly)setTimeout(()=>printTicket(ao,b),300);
     return;
   }
   const prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar');
@@ -933,13 +935,13 @@ function finish(mode,given,pager,conso){
   const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:prep?S.counter:null,t:Date.now(),
     lines:cart.map(l=>({...l,u:lineUnit(l),b:0})),total:cartTotal(),pay:mode,given,pager:prep?(pager||''):'',conso:prep?(conso||'emporter'):'',status:prep?'prep':'done',extra:[],batches:0,doneB:-1};
   S.orders.push(o);push({t:'save',id:o.id});save();cart=[];renderCart();$('#cart').classList.remove('open');updateBadge();
-  if(PRINT_AUTO()){autoDone(o,o.total,mode,given);setTimeout(()=>printTicket(o),150);return}
+  if(PRINT_AUTO()){if(cupOnly){autoDone(o,o.total,mode,given,false,true);return}autoDone(o,o.total,mode,given);setTimeout(()=>printTicket(o),150);return}
   const head=o.n?`<div class="done-n"><span class="lbl">Commande validée · numéro à annoncer</span><div class="big">${pad(o.n)}</div>${o.pager?`<span class="pager" style="font-size:18px;margin-top:6px">Bipeur n° ${esc(o.pager)}</span>`:''}</div>`
     :`<div class="done-n"><span class="lbl">${o.total<0?'Rendez au client':'Opération enregistrée'}</span><div class="big">${eur(Math.abs(o.total))}</div></div>`;
   sheet(`${head}<div class="tickets">${o.n?kitchenTicket(o):''}${clientTicket(o)}</div>
     <button class="btn btn-ghost" data-print="${o.id}">🖨 Imprimer le ticket</button>
     <button class="btn btn-primary" data-x>Nouvelle commande</button>`,e=>{if(e.target.closest('[data-x]'))closeSheet()},'done');autoCloseDone();
-  if(PRINT_AUTO())setTimeout(()=>printTicket(o),300);
+  if(PRINT_AUTO()&&!cupOnly)setTimeout(()=>printTicket(o),300);
 }
 
 /* ---------- Tickets ---------- */
