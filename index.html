@@ -428,6 +428,7 @@ header .logo{min-width:0}
         <div class="cart-foot">
           <div class="total-row"><span>Total</span><strong class="num" id="total">0 €</strong></div>
           <button class="btn btn-ghost" id="showcli" style="width:100%;margin-bottom:8px;padding:10px">👁 Montrer au client</button>
+          <button class="btn btn-ghost" id="quote" style="width:100%;margin-bottom:8px;padding:10px">🖨 Imprimer le prix</button>
           <div class="row2">
             <button class="btn btn-ghost" id="clear">Vider</button>
             <button class="btn btn-primary" id="pay">Encaisser</button>
@@ -576,6 +577,13 @@ function showCustomer(){if(!cart.length)return toast('Panier vide');
    <div class="cl">${cart.map(l=>{const m=M(l.id),v=vOf(m,l.variant),en=EN[m.id]||m.name;return `<div class="cr"><span class="q">${l.q}×</span><span class="n"><b>${esc(lineLabel(l))}</b><i>${esc(en)}${v&&ENV[v.k]?' · '+ENV[v.k]:''}</i></span><span class="p">${eur(lineUnit(l)*l.q)}</span></div>`}).join('')}</div>
    <div class="ct"><span>Total</span><b>${eur(cartTotal())}</b></div><div class="cx">Touchez pour fermer · <i>Tap to close</i></div></div>`;
   el.onclick=()=>el.remove();document.body.appendChild(el)}
+/* Ticket « prix à payer » : imprime le panier avant l'encaissement, sans rien enregistrer */
+function printQuote(){if(!cart.length)return toast('Panier vide');
+  const o={t:Date.now(),n:null,quote:true,lines:cart.map(l=>({...l,u:lineUnit(l),b:0})),total:cartTotal(),extra:[],pager:'',conso:''};
+  try{if(IS_IOS){shareTicket(o);return}
+    window.location.href='intent:base64,'+escposTicket(o)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';toast('Ticket du prix imprimé')}
+  catch(e){toast('Impression impossible')}}
+$('#quote').onclick=printQuote;
 $('#showcli').onclick=showCustomer;$('#showcli').hidden=!SHOWCLI();
 function quickValidate(o){if(!o)return;o.status='done';o.doneAt=Date.now();push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();toast(`${pad(o.n)} validée${o.pager?' · bipeur '+o.pager+' libre':''}`)}
 $('#catalog').onclick=e=>{const qv=e.target.closest('[data-qv]');if(qv)return quickValidate(S.orders.find(x=>x.id===qv.dataset.qv));if(e.target.closest('[data-reset]'))return closeDay();if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);if(m&&m.pickOf)return openPick(m);
@@ -798,16 +806,18 @@ function escposTicket(o,batch){
   T(d.toLocaleDateString('fr-FR')+'  '+hm(o.t));NL();line();
   if(o.n){T(o.isAdd?'AJOUT A LA COMMANDE':'VOTRE COMMANDE');NL();C(29,33,51);C(27,69,1);T(pad(o.n));NL();C(29,33,0);C(27,69,0);
     if(o.pager){C(27,69,1);C(29,66,1);C(29,33,34);T(' BIPEUR '+o.pager+' ');NL();C(29,33,0);C(29,66,0);C(27,69,0)}}
+  else if(o.quote){C(27,69,1);C(29,33,17);T('PRIX A PAYER');NL();C(29,33,0);C(27,69,0)}
   else{T(o.total<0?'REMBOURSEMENT':'RECU');NL()}
   line();C(27,97,0);
   o.lines.forEach(l=>{row(`${l.q}x ${lineLabel(l)}`,peur(l.u*l.q));const op=lineOpts(l);if(op){T('   '+op);NL()}});
   line();C(27,69,1);C(29,33,1);row('TOTAL TTC'.padEnd(10),peur(oTotal(o)));C(29,33,0);C(27,69,0);
-  if(o.total<0)row('Rendu en especes',peur(-o.total));
+  if(o.quote){}else if(o.total<0)row('Rendu en especes',peur(-o.total));
   else{row(o.pay==='cb'?'Paye par carte':'Especes recues',o.pay==='cb'?'':peur(o.given));if(o.pay==='cash'&&o.given>o.total)row('Rendu',peur(o.given-o.total))}
   line();C(27,97,1);
   if(o.lines.some(l=>l.id==='cupin')){T(`Consigne Eco Cup ${peur(price('cup'))} incluse.`);NL();T('Rapportez le cup, on vous rembourse.');NL()}
   if(o.conso){C(27,69,1);C(29,33,17);T(o.conso==='place'?'SUR PLACE':'A EMPORTER');NL();C(29,33,0);C(27,69,0);if(o.conso!=='place'){const dd=new Date(o.t);T('Prepare le '+dd.toLocaleDateString('fr-FR')+' a '+hm(o.t));NL();C(27,69,1);T('A consommer immediatement');NL();C(27,69,0)}T('-'.repeat(W));NL()}
   if(o.n){T('Gardez ce ticket jusqu\'au retrait.');NL();T('En cas de souci, montrez-le au stand.');NL()}
+  if(o.quote){C(27,69,1);T('NON PAYE - ne vaut pas recu');NL();C(27,69,0)}
   T('Merci et a bientot !');NL();NL();NL();NL();C(29,86,66,0);
   let bin='';K.concat(B).forEach(b=>bin+=String.fromCharCode(b));return btoa(bin);
 }
@@ -849,16 +859,18 @@ function imgTicket(o,batch){
   if(LOGO_IMG){const lw=360,lh=Math.round(LOGO_IMG.height*lw/LOGO_IMG.width);c.drawImage(LOGO_IMG,(W-lw)/2,y,lw,lh);y+=lh+4;ctr('& Saumon à la flamme',22);y+=4}else{ctr('FISH & CHIPS',40,true);ctr('Monaco · Marché de Noël',24)}ctr(d.toLocaleDateString('fr-FR')+' · '+hm(o.t),24);hr();
   if(o.n){ctr(o.isAdd?'AJOUT À LA COMMANDE':'VOTRE COMMANDE',26);ctr(pad(o.n),130,true);
     if(o.pager){y+=4;c.fillStyle='#000';c.fillRect(60,y-4,W-120,66);c.fillStyle='#fff';ctr('BIPEUR '+o.pager,52,true);c.fillStyle='#000';y+=10}}
+  else if(o.quote)ctr('PRIX À PAYER',40,true);
   else ctr(o.total<0?'REMBOURSEMENT':'REÇU',30,true);
   hr();
   o.lines.forEach(l=>{row(`${l.q}× ${lineLabel(l)}`,eur(l.u*l.q),26);const op=lineOpts(l);if(op)row('   '+op,'',21)});
   hr();row('TOTAL TTC',eur(oTotal(o)),36,true);
-  if(o.total<0)row('Rendu en espèces',eur(-o.total),24);
+  if(o.quote){}else if(o.total<0)row('Rendu en espèces',eur(-o.total),24);
   else{row(o.pay==='cb'?'Payé par carte':'Espèces reçues',o.pay==='cb'?'':eur(o.given),24);if(o.pay==='cash'&&o.given>o.total)row('Rendu',eur(o.given-o.total),24)}
   hr();
   if(o.lines.some(l=>l.id==='cupin')){ctr(`Consigne Eco Cup ${eur(price('cup'))} incluse.`,22);ctr('Rapportez le cup, on vous rembourse.',22)}
   if(o.conso){ctr(o.conso==='place'?'SUR PLACE':'À EMPORTER',34,true);if(o.conso!=='place'){const dd=new Date(o.t);ctr('Préparé le '+dd.toLocaleDateString('fr-FR')+' à '+hm(o.t),22);ctr('À consommer immédiatement',24,true)}hr()}
   if(o.n){ctr('Gardez ce ticket jusqu’au retrait.',22);ctr('En cas de souci, montrez-le au stand.',22)}
+  if(o.quote)ctr('NON PAYÉ · ne vaut pas reçu',24,true);
   ctr('Merci et à bientôt !',22);y+=30;
   const out=document.createElement('canvas');out.width=W;out.height=Math.ceil(y);out.getContext('2d').drawImage(cv,0,0);return out;
 }
