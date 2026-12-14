@@ -411,7 +411,7 @@ header .logo{min-width:0}
 <body>
 <div class="app">
   <header>
-    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.20</small></div>
+    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.21</small></div>
     <button class="sync off" id="sync" type="button"><i></i><span>Cuisine non connectée</span></button>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" id="t-caisse" aria-selected="true" data-v="caisse">Caisse</button>
@@ -600,7 +600,8 @@ $('#catalog').onclick=e=>{const qv=e.target.closest('[data-qv]');if(qv)return qu
 /* ---------- Fiche article ---------- */
 function openItem(m){
   const VR=k=>!!(S.rupt&&S.rupt[m.id+':'+k]);
-  const st={variant:m.v?((m.v.find(v=>!VR(v.k))||m.v[0]).k):null,spicy:false,cheddar:false,nosauce:false,nocitron:false,nosalade:false,apart:false,peusauce:false,plussauce:false,tartex:false,sauces:[],qty:1,mix:[],cup:true};
+  const st={variant:m.v?((m.v.find(v=>!VR(v.k))||m.v[0]).k):null,spicy:false,cheddar:false,nosauce:false,nocitron:false,nosalade:false,apart:false,peusauce:false,plussauce:false,tartex:false,sauces:[],qty:1,mix:[],cup:true,note:''};
+  const canNote=!!m.poste&&m.poste!=='bar'&&!m.cup;
   const food=m.poste==='fry'||m.poste==='salmon'||m.poste==='chips';
   const noLbl=m.poste==='fry'?'Sans sauce tartare':m.poste==='salmon'?'Sans sauce':'';
   const isFC=m.v===FISHV||m.v===MIXV;
@@ -622,7 +623,7 @@ function openItem(m){
         ${isFC?`<button class="opt big" data-seul aria-pressed="${st.variant==='seul'}">${ico(m.mix?'box':'fish')}${m.mix?'Box seule (sans frites)':m.id==='enc'?'Calamars seuls (sans frites)':'Poisson seul (sans frites)'}</button>`:''}
         ${noLbl?`<button class="opt" data-o="nosauce" aria-pressed="${st.nosauce}">🚫 ${noLbl}</button>`:''}
         ${m.poste==='salmon'?`<button class="opt" data-o="nosalade" aria-pressed="${st.nosalade}">🥬 Sans salade</button><button class="opt" data-o="apart" aria-pressed="${st.apart}">🥣 Sauce séparée</button>`:''}
-        ${m.poste==='salmon'&&st.variant==='pain'?`<button class="opt" data-o="peusauce" aria-pressed="${st.peusauce}">🤏 Pas beaucoup de sauce</button><button class="opt" data-o="plussauce" aria-pressed="${st.plussauce}">➕ Un peu plus de sauce</button>`:''}
+        ${m.poste==='salmon'?`<button class="opt" data-o="peusauce" aria-pressed="${st.peusauce}">🤏 Pas beaucoup de sauce</button><button class="opt" data-o="plussauce" aria-pressed="${st.plussauce}">➕ Un peu plus de sauce</button>`:''}
         ${m.poste==='fry'?`<button class="opt" data-o="nocitron" aria-pressed="${st.nocitron}">🍋 Sans citron</button>`:''}
         ${food?`<button class="opt" data-o="tartex" aria-pressed="${st.tartex}">🥣 Sauce tartare en plus +${eur(price('tartex')||0)}</button>`:''}
         ${m.spicy?`<button class="opt" data-o="spicy" aria-pressed="${st.spicy}">${ico('chili')}Spicy +${eur(price('spicy'))}</button>`:''}
@@ -630,6 +631,7 @@ function openItem(m){
         ${m.cup?`<button class="opt" data-o="cup" aria-pressed="${st.cup}">${ico('cup')}Consigne Eco Cup ${eur(price('cup'))} incluse</button>`:''}
       </div>${m.cup?`<div class="hint">${st.cup?`Prix ${eur(price(pkey(m.id,st.variant))+price('cup'))} : bière ${eur(price(pkey(m.id,st.variant)))} + consigne ${eur(price('cup'))}. Touchez si le client rapporte son Eco Cup.`:`Le client rapporte son Eco Cup : il paie seulement la bière, ${eur(price(pkey(m.id,st.variant)))}.`}</div>`:''}</div>`:''}
       ${food?`<div><div class="lbl">Sauces en plus</div><div class="opts" style="margin-top:6px">${SAUCES.map(s=>`<button class="opt sauce" data-sc="${s.k}" aria-pressed="${st.sauces.includes(s.k)}">${s.label}</button>`).join('')}</div></div>`:''}
+      ${canNote?`<div><div class="lbl">📝 Remarque pour la cuisine</div><input data-inote type="text" maxlength="80" value="${esc(st.note)}" placeholder="Ex. : bien cuit, sans sel, pour un enfant…" style="width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--line)"></div>`:''}
       <div class="qty"><button data-q="-1" aria-label="Moins">−</button><span class="q">${st.qty}</span><button data-q="1" aria-label="Plus">+</button>
         <span style="margin-left:auto;text-align:right"><strong class="num" style="font-size:30px">${unit==null?'—':eur((unit+dep)*st.qty)}</strong>${dep&&unit!=null?`<small class="hint" style="display:block;margin:0">dont ${eur(dep*st.qty)} de consigne</small>`:''}</span></div>
       ${missing?`<div class="warn">${missing}</div>`:''}
@@ -638,12 +640,13 @@ function openItem(m){
       if(t.dataset.sc){const k=t.dataset.sc;st.sauces=st.sauces.includes(k)?st.sauces.filter(x=>x!==k):[...st.sauces,k];draw();return}
       if(t.dataset.vr){toast('En rupture',1800);return}
       if('seul' in t.dataset){st.variant=st.variant==='seul'?'formule':'seul';draw()}
-      if(t.dataset.v){st.variant=t.dataset.v;if(st.variant!=='pain')st.peusauce=st.plussauce=false;draw()}
+      if(t.dataset.v){st.variant=t.dataset.v;draw()}
       else if(t.dataset.mx){const k=t.dataset.mx;st.mix=st.mix.includes(k)?st.mix.filter(x=>x!==k):[...st.mix,k];draw()}
       else if(t.dataset.o){const o=t.dataset.o;st[o]=!st[o];if(st[o]){if(o==='peusauce')st.plussauce=st.nosauce=false;if(o==='plussauce')st.peusauce=st.nosauce=false;if(o==='nosauce')st.peusauce=st.plussauce=false}draw()}
       else if(t.dataset.q){st.qty=Math.max(1,st.qty+ +t.dataset.q);draw()}
       else if('x' in t.dataset)closeSheet();
-      else if('add' in t.dataset){if(st.variant&&VR(st.variant))return toast('En rupture',1800);addLine(m,st,st.qty);if(m.cup&&st.cup)addLine(CUPIN,{},st.qty,true);closeSheet()}});
+      else if('add' in t.dataset){if(st.variant&&VR(st.variant))return toast('En rupture',1800);st.note=(st.note||'').trim().replace(/\s+/g,' ');addLine(m,st,st.qty);if(m.cup&&st.cup)addLine(CUPIN,{},st.qty,true);closeSheet()}});
+    const ni=document.querySelector('#layer [data-inote]');if(ni)ni.oninput=()=>{st.note=ni.value};
   };
   draw();
 }
@@ -652,13 +655,13 @@ function openItem(m){
 function lineUnit(l){if(l.id==='remise')return -(l.amt||0);const m=M(l.id);if(m.deposit)return m.deposit*price('cup');
   return price(pkey(l.id,l.variant))+(l.spicy?price('spicy'):0)+(l.cheddar?price('cheddar'):0)+(l.tartex?(price('tartex')||0):0)}
 function lineLabel(l){const m=M(l.id);const v=vOf(m,l.variant);return m.name+(v?' · '+v.label:'')}
-function lineOpts(l){return [(l.mix&&l.mix.length)?l.mix.map(k=>MIXC.find(c=>c.k===k).label).join(', '):'',l.nosauce&&(M(l.id).poste==='salmon'?'Sans sauce':'Sans sauce tartare'),l.nocitron&&'Sans citron',l.nosalade&&'Sans salade',l.apart&&'Sauce séparée',l.peusauce&&'Pas beaucoup de sauce',l.plussauce&&'Un peu plus de sauce',l.tartex&&'+ Tartare',(l.sauces&&l.sauces.length)?l.sauces.map(k=>(SAUCES.find(s=>s.k===k)||{label:k}).label).join(' + '):'',l.spicy&&'Spicy',l.cheddar&&'Cheddar'].filter(Boolean).join(' · ')}
+function lineOpts(l){return [(l.mix&&l.mix.length)?l.mix.map(k=>MIXC.find(c=>c.k===k).label).join(', '):'',l.nosauce&&(M(l.id).poste==='salmon'?'Sans sauce':'Sans sauce tartare'),l.nocitron&&'Sans citron',l.nosalade&&'Sans salade',l.apart&&'Sauce séparée',l.peusauce&&'Pas beaucoup de sauce',l.plussauce&&'Un peu plus de sauce',l.tartex&&'+ Tartare',(l.sauces&&l.sauces.length)?l.sauces.map(k=>(SAUCES.find(s=>s.k===k)||{label:k}).label).join(' + '):'',l.spicy&&'Spicy',l.cheddar&&'Cheddar',l.note&&('📝 '+l.note)].filter(Boolean).join(' · ')}
 function addLine(m,o,q,silent){
   const mix=(o.mix||[]).slice().sort();
   const sauces=(o.sauces||[]).slice().sort();
-  const k=[m.id,o.variant||'',!!o.spicy,!!o.cheddar,mix.join('+'),!!o.nosauce,!!o.nocitron,!!o.nosalade,!!o.apart,!!o.tartex,sauces.join('+'),!!o.peusauce,!!o.plussauce].join('|');
+  const k=[m.id,o.variant||'',!!o.spicy,!!o.cheddar,mix.join('+'),!!o.nosauce,!!o.nocitron,!!o.nosalade,!!o.apart,!!o.tartex,sauces.join('+'),!!o.peusauce,!!o.plussauce,o.note||''].join('|');
   const ex=cart.find(l=>l.k===k);
-  if(ex)ex.q+=q;else cart.push({k,id:m.id,variant:o.variant||null,spicy:!!o.spicy,cheddar:!!o.cheddar,nosauce:!!o.nosauce,nocitron:!!o.nocitron,nosalade:!!o.nosalade,apart:!!o.apart,peusauce:!!o.peusauce,plussauce:!!o.plussauce,tartex:!!o.tartex,sauces,mix,q});
+  if(ex)ex.q+=q;else cart.push({k,id:m.id,variant:o.variant||null,spicy:!!o.spicy,cheddar:!!o.cheddar,nosauce:!!o.nosauce,nocitron:!!o.nocitron,nosalade:!!o.nosalade,apart:!!o.apart,peusauce:!!o.peusauce,plussauce:!!o.plussauce,tartex:!!o.tartex,sauces,mix,note:o.note||'',q});
   renderCart();if(!silent)toast(`${q}× ${lineLabel({id:m.id,variant:o.variant})} ajouté`);
 }
 const cartTotal=()=>cart.reduce((s,l)=>s+lineUnit(l)*l.q,0);
@@ -992,7 +995,7 @@ function finish(mode,given,pager,conso){
 function byPoste(o,batch){
   const P={fry:[],salmon:[],chips:[],bar:[]};
   const lines=o.lines.filter(l=>batch==null||(l.b||0)===batch);
-  lines.forEach(l=>{const m=M(l.id);if(!m||!m.poste)return;const v=vOf(m,l.variant);const sp=(l.spicy?' — SPICY':'')+(l.nosauce?(m.poste==='salmon'?' — SANS SAUCE':' — SANS TARTARE'):'')+(l.nocitron?' — SANS CITRON':'')+(l.nosalade?' — SANS SALADE':'')+(l.apart?' — SAUCE SEPAREE':'')+(l.peusauce?' — PEU DE SAUCE':'')+(l.plussauce?' — PLUS DE SAUCE':'')+(l.tartex?' — + TARTARE':'')+((l.sauces&&l.sauces.length)?' — + '+l.sauces.map(k=>({bbq:'BARBECUE',samourai:'SAMOURAI'}[k]||k.toUpperCase())).join(' + '):'');
+  lines.forEach(l=>{const m=M(l.id);if(!m||!m.poste)return;const v=vOf(m,l.variant);const sp=(l.spicy?' — SPICY':'')+(l.nosauce?(m.poste==='salmon'?' — SANS SAUCE':' — SANS TARTARE'):'')+(l.nocitron?' — SANS CITRON':'')+(l.nosalade?' — SANS SALADE':'')+(l.apart?' — SAUCE SEPAREE':'')+(l.peusauce?' — PEU DE SAUCE':'')+(l.plussauce?' — PLUS DE SAUCE':'')+(l.tartex?' — + TARTARE':'')+((l.sauces&&l.sauces.length)?' — + '+l.sauces.map(k=>({bbq:'BARBECUE',samourai:'SAMOURAI'}[k]||k.toUpperCase())).join(' + '):'')+(l.note?' — NOTE : '+esc(l.note).toUpperCase():'');
     const served=batch==null&&o.status==='prep'&&(l.b||0)<=o.doneB, isAdd=(l.b||0)>0;
     const tag=x=>`<span class="${served?'served':''}">${isAdd&&!served?'<span class="addtag">AJOUT</span>':''}${x}</span>`;
     const push=(k,x)=>P[k].push(tag(x));
@@ -1255,7 +1258,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderCatalog();renderCart();updateBadge();syncUI();flush();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-14d';
+const APP_V='2026-12-14e';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});

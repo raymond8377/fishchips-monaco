@@ -177,7 +177,7 @@ async function poll(){
   const off=!lastOk||(Date.now()-lastOk)/1000>12,s=$('#sync');s.classList.toggle('off',off);s.querySelector('span').textContent=off?'Hors connexion':'En direct';
 }
 
-function opts(l){return (l.nosauce?'<span class="fb n">SANS SAUCE</span>':'')+(l.nosalade?'<span class="fb n">SANS SALADE</span>':'')+(l.apart?'<span class="fb sc">SAUCE À PART</span>':'')+(l.peusauce?'<span class="fb sc">🤏 PEU DE SAUCE</span>':'')+(l.plussauce?'<span class="fb sc">➕ PLUS DE SAUCE</span>':'')+(l.spicy?'<span class="fb n">SPICY</span>':'')
+function opts(l){return (l.nosauce?'<span class="fb n">SANS SAUCE</span>':'')+(l.nosalade?'<span class="fb n">SANS SALADE</span>':'')+(l.apart?'<span class="fb sc">SAUCE À PART</span>':'')+(l.peusauce?'<span class="fb sc">🤏 PEU DE SAUCE</span>':'')+(l.plussauce?'<span class="fb sc">➕ PLUS DE SAUCE</span>':'')+(l.spicy?'<span class="fb n">SPICY</span>':'')+(l.note?`<span class="fb sc">📝 ${esc(l.note)}</span>`:'')
   +((l.sauces&&l.sauces.length)?`<span class="fb sc">+ ${l.sauces.map(k=>k.toUpperCase()).join(' + ')}</span>`:'')}
 function others(o){
   return (o.lines||[]).filter(l=>l.id!=='sal'&&(l.b||0)>o.doneB).map(l=>{const m=MENU[l.id];if(!m)return '';const v=m.v&&m.v.find(x=>x.k===l.variant);
