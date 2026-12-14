@@ -411,7 +411,7 @@ header .logo{min-width:0}
 <body>
 <div class="app">
   <header>
-    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.19</small></div>
+    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.20</small></div>
     <button class="sync off" id="sync" type="button"><i></i><span>Cuisine non connectée</span></button>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" id="t-caisse" aria-selected="true" data-v="caisse">Caisse</button>
@@ -721,6 +721,9 @@ $('#pay').onclick=$('#mpay').onclick=()=>{if(cart.length)openPay()};
 
 /* ---------- Encaissement ---------- */
 const PAGER_FREE_MS=30*60e3;
+/* Avertissement : bipeur donné il y a moins de 5 min (souvent une erreur de numéro) */
+function pagerWarn(p){if(!p)return '';const now=Date.now();const x=S.orders.filter(o=>String(o.pager)===String(p)&&(o.status==='prep'||o.status==='ready')&&now-o.t<5*60e3).sort((a,b)=>b.t-a.t)[0];if(!x)return '';const m=Math.max(1,Math.round((now-x.t)/60e3));
+  return `<div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:#fff3cd;border:2px solid #e0a800;color:#5c4400;font-weight:700;font-size:17px">⚠️ Attention : le bipeur ${esc(p)} a été donné il y a ${m} min (commande ${pad(x.n)}). Vérifiez le numéro.</div>`}
 function busyPagers(){const now=Date.now();return new Set(S.orders.filter(o=>(o.status==='prep'||o.status==='ready')&&o.pager&&now-o.t<PAGER_FREE_MS).map(o=>String(o.pager)))}
 function openPay(){
   let total=cartTotal();const prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar');
@@ -748,7 +751,7 @@ function openPay(){
         <button type="button" class="paybtn" data-rv>Appliquer ce prix</button>`:''}
       <div class="paygrid"><button class="paybtn" data-m="cb" aria-pressed="${mode==='cb'}">Carte</button><button class="paybtn" data-m="cash" aria-pressed="${mode==='cash'}">Espèces</button></div>
       ${prep&&!addTo?`<div class="paygrid"><button class="paybtn" data-cs="place" aria-pressed="${conso==='place'}">🍽 Sur place</button><button class="paybtn" data-cs="emporter" aria-pressed="${conso==='emporter'}">🥡 À emporter</button></div>`:''}
-      ${prep&&!addTo?`<div><div class="lbl">Bipeur remis au client (touchez le numéro)</div><div class="pgrid">${Array.from({length:20},(_,i)=>String(i+1)).map(n=>{const busy=busyPagers().has(n);return `<button type="button" class="pgb ${pager===n?'on':''} ${busy?'busy':''}" data-pg="${n}" >${n}</button>`}).join('')}</div></div>`:''}</div>
+      ${prep&&!addTo?`<div><div class="lbl">Bipeur remis au client (touchez le numéro)</div><div class="pgrid">${Array.from({length:20},(_,i)=>String(i+1)).map(n=>{const busy=busyPagers().has(n);return `<button type="button" class="pgb ${pager===n?'on':''} ${busy?'busy':''}" data-pg="${n}" >${n}</button>`}).join('')}</div>${pagerWarn(pager)}</div>`:''}</div>
       <div class="col">${!mode?'<div class="empty" style="padding:14px 4px">Choisissez le moyen de paiement.</div>':mode==='cb'?'<div class="empty" style="padding:14px 4px">Passez la carte sur le TPE, puis validez.</div>':''}
       ${mode==='cash'?`<div class="lbl">Montant reçu</div><div class="cashq">${notes.map(v=>`<button data-g="${v}">${v===total?'Exact':eur(v)}</button>`).join('')}</div>
         <div class="cashin"><input id="given" inputmode="decimal" placeholder="Autre montant" value="${esc(given)}" aria-label="Montant reçu en euros"><span>€</span></div>
@@ -764,7 +767,7 @@ function openPay(){
       else if(t.dataset.rp){setR(Math.round(base()*+t.dataset.rp)/100);rOpen=false;draw()}
       else if('rv' in t.dataset){const f=num(rIn);if(f!=null){setR(base()-f);rIn='';rOpen=false;draw()}}
       else if(t.dataset.cs){conso=t.dataset.cs;draw()}
-      else if(t.dataset.pg){pager=pager===t.dataset.pg?'':t.dataset.pg;draw()}
+      else if(t.dataset.pg){pager=pager===t.dataset.pg?'':t.dataset.pg;draw();if(pagerWarn(pager))bipTone()}
       else if(t.dataset.m){mode=t.dataset.m;draw()}
       else if(t.dataset.g){given=t.dataset.g;draw()}
       else if('x' in t.dataset)closeSheet();
@@ -1252,7 +1255,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderCatalog();renderCart();updateBadge();syncUI();flush();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-14c';
+const APP_V='2026-12-14d';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
