@@ -411,7 +411,7 @@ header .logo{min-width:0}
 <body>
 <div class="app">
   <header>
-    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.16</small></div>
+    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.17</small></div>
     <button class="sync off" id="sync" type="button"><i></i><span>Cuisine non connectée</span></button>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" id="t-caisse" aria-selected="true" data-v="caisse">Caisse</button>
@@ -425,6 +425,7 @@ header .logo{min-width:0}
       <aside class="cart" id="cart">
         <div class="cart-head"><h3 id="carttitle">Commande</h3><span class="next-n" id="nextn"></span><button class="mini" id="canceladd" hidden>Annuler l’ajout</button></div>
         <div class="lines" id="lines"></div>
+        <div id="cnote"></div>
         <div class="cart-foot">
           <div class="total-row"><span>Total</span><strong class="num" id="total">0 €</strong></div>
           <button class="btn btn-ghost" id="showcli" style="width:100%;margin-bottom:8px;padding:10px">👁 Montrer au client</button>
@@ -543,7 +544,7 @@ S.orders.forEach(o=>{if(!o.id)o.id='o'+o.n+'_'+o.t});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const price=k=>{const p=k in S.prices?S.prices[k]:DEF[k];return p==null?null:+p};
 const pkey=(id,v)=>v?id+'.'+v:id;
-let cart=[], view='caisse', kFilter='all', addTo=null;
+let cartNote='', cart=[], view='caisse', kFilter='all', addTo=null;
 S.orders.forEach(o=>{o.extra=o.extra||[];o.batches=o.batches||0;if(o.doneB==null)o.doneB=o.status==='prep'?-1:o.batches});
 const oTotal=o=>o.total+(o.extra||[]).reduce((s,x)=>s+x.total,0);
 
@@ -666,6 +667,8 @@ function renderCart(){
   $('#lines').innerHTML=cart.length?cart.map((l,i)=>`<div class="line ${M(l.id).deposit?'dep':''}"><div class="lname">${ico(M(l.id).ic)}<span>${esc(lineLabel(l))}</span></div><div class="lprice">${eur(lineUnit(l)*l.q)}</div>
     <div class="lopts">${esc(lineOpts(l))||'&nbsp;'}</div><div class="stepper"><button data-i="${i}" data-d="-1" aria-label="Retirer">−</button><span class="q">${l.q}</span><button data-i="${i}" data-d="1" aria-label="Ajouter">+</button></div></div>`).join('')
     :`<div class="empty">Touchez un article pour commencer la commande.</div>`;
+  if(!cart.length)cartNote='';
+  $('#cnote').innerHTML=!cart.length?'':cartNote?`<button class="cnote has" data-note><span>📝</span><b>${esc(cartNote)}</b><small>Modifier</small></button>`:`<button class="cnote" data-note><span>📝</span><b>Note pour la cuisine</b></button>`;
   const t=cartTotal(),n=cartCount();
   $('#total').textContent=eur(t);$('#mtotal').textContent=eur(t);
   $('#mcount').textContent=n?`${n} article${n>1?'s':''} · voir le panier`:'Panier vide';
@@ -813,6 +816,7 @@ function escposKitchen(o,batch){
   if(o.conso){C(27,69,1);C(29,33,17);T(o.conso==='place'?'SUR PLACE':'A EMPORTER');NL();C(29,33,0);C(27,69,0)}
   C(29,33,1);T(hm(t));NL();C(29,33,0);T('-'.repeat(W));NL();C(27,97,0);
   const wr=(x,w)=>{const out=[];let cur='';noAcc(x).split(' ').forEach(v=>{const tt=cur?cur+' '+v:v;if(tt.length>w&&cur){out.push(cur);cur=v}else cur=tt});out.push(cur);return out};
+  const nt=noteOf(o,batch);if(nt){C(27,69,1);C(29,66,1);C(29,33,17);T(' NOTE ');NL();C(29,66,0);wr(nt,21).forEach(sx=>{T(sx);NL()});C(29,33,0);C(27,69,0);T('-'.repeat(W));NL()}
   kitchenPlain(o,batch).forEach(g=>{C(27,69,1);C(29,33,1);T('== '+g.name.toUpperCase()+' ==');NL();C(29,33,17);g.items.forEach(x=>{const nf=x.includes('{NOFRY}');wr(x.replace(' {NOFRY}','').replace('{NOFRY}',''),21).forEach(sx=>{T(sx);NL()});if(nf){C(29,33,0);B.push(...noFryRaster());NL();C(29,33,17)}});C(29,33,0);C(27,69,0);NL()});
   NL();NL();NL();C(29,86,66,0);
   return B;
@@ -906,6 +910,7 @@ function imgKitchen(o,batch){
   ctr(batch?'TICKET CUISINE · AJOUT':'TICKET CUISINE',32,true);ctr(pad(o.n),150,true);
   if(o.pager){ctr('BIPEUR',40,true);c.fillStyle='#000';c.fillRect(W/2-150,y-4,300,150);c.fillStyle='#fff';ctr(o.pager,130,true);c.fillStyle='#000';y+=14}if(o.conso)ctr(o.conso==='place'?'SUR PLACE':'À EMPORTER',40,true);ctr(hm(t),32);
   y+=6;c.lineWidth=3;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();y+=14;
+  {const nt=noteOf(o,batch);if(nt){F(42,true);c.textAlign='left';const L=wrap('NOTE : '+nt,W-2*P-20);c.lineWidth=4;c.strokeRect(P,y-4,W-2*P,L.length*52+16);L.forEach(sx=>{c.fillText(sx,P+10,y+6);y+=52});y+=30}}
   kitchenPlain(o,batch).forEach(g=>{F(32,true);c.textAlign='left';c.fillText(g.name.toUpperCase(),P,y);y+=42;
     g.items.forEach(x=>{const nf=x.includes('{NOFRY}');F(46,true);wrap(x.replace(' {NOFRY}','').replace('{NOFRY}',''),W-2*P).forEach(sx=>{c.fillText(sx,P,y);y+=56});if(nf){drawNoFry(c,P,y-6,80);y+=84}});y+=16});
   y+=10;c.setLineDash([10,8]);c.lineWidth=2;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();c.setLineDash([]);
@@ -952,7 +957,7 @@ function finish(mode,given,pager,conso){
   if(ao){
     const b=ao.batches+1,tot=cartTotal(),hasPrep=cart.some(l=>M(l.id).poste);
     ao.batches=b;ao.lines.push(...cart.map(l=>({...l,u:lineUnit(l),b})));
-    ao.extra.push({b,t:Date.now(),total:tot,pay:mode,given});
+    ao.extra.push({b,t:Date.now(),total:tot,pay:mode,given});if(cartNote){ao.note=(ao.note?ao.note+' · ':'')+'AJOUT : '+cartNote;ao.extra[ao.extra.length-1].note=cartNote}cartNote='';
     if(hasPrep)ao.status='prep';
     push({t:'save',id:ao.id});if(hasPrep)push({t:'status',id:ao.id,status:'prep'});
     addTo=null;cart=[];save();renderCart();$('#cart').classList.remove('open');updateBadge();
@@ -967,7 +972,7 @@ function finish(mode,given,pager,conso){
   const prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar');
   if(prep)S.counter++;
   const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:prep?S.counter:null,t:Date.now(),
-    lines:cart.map(l=>({...l,u:lineUnit(l),b:0})),total:cartTotal(),pay:mode,given,pager:prep?(pager||''):'',conso:prep?(conso||'place'):'',status:prep?'prep':'done',extra:[],batches:0,doneB:-1};
+    lines:cart.map(l=>({...l,u:lineUnit(l),b:0})),total:cartTotal(),pay:mode,given,pager:prep?(pager||''):'',conso:prep?(conso||'place'):'',status:prep?'prep':'done',extra:[],batches:0,doneB:-1};if(prep&&cartNote)o.note=cartNote;cartNote='';
   S.orders.push(o);push({t:'save',id:o.id});save();cart=[];renderCart();$('#cart').classList.remove('open');updateBadge();
   if(PRINT_AUTO()){if(cupOnly){autoDone(o,o.total,mode,given,false,true);return}autoDone(o,o.total,mode,given);setTimeout(()=>printTicket(o),150);return}
   const head=o.n?`<div class="done-n"><span class="lbl">Commande validée · numéro à annoncer</span><div class="big">${pad(o.n)}</div>${o.pager?`<span class="pager" style="font-size:18px;margin-top:6px">Bipeur n° ${esc(o.pager)}</span>`:''}</div>`
@@ -999,8 +1004,10 @@ function posteBlocks(o,only,batch){
   return Object.keys(P).filter(k=>P[k].length&&(!only||only==='all'||only===k)).map(k=>
     `<div class="poste" style="--c:${POSTES[k].c}"><span class="pn">${POSTES[k].name}</span>${P[k].map(x=>`<div>${x.replace('{NOFRY}',NOFRY_HTML)}</div>`).join('')}</div>`).join('');
 }
+const noteOf=(o,batch)=>batch?((o.extra.find(x=>x.b===batch)||{}).note||''):(o.note||'').split(' · AJOUT : ')[0];
+const tnote=(o,batch)=>{const n=noteOf(o,batch);return n?`<div class="knote">📝 ${esc(n)}</div>`:''};
 const tpager=o=>o.pager?`<div class="tpager">Bipeur ${esc(o.pager)}</div>`:'';
-function kitchenTicket(o,batch){return `<div class="ticket"><h4>${batch?'Ticket cuisine · AJOUT':'Ticket cuisine'}</h4><div class="tl"><span class="tn">${pad(o.n)}</span><span>${hm(batch?o.extra.find(x=>x.b===batch).t:o.t)}</span></div>${tpager(o)}<hr>${posteBlocks(o,null,batch==null?0:batch)}</div>`}
+function kitchenTicket(o,batch){return `<div class="ticket"><h4>${batch?'Ticket cuisine · AJOUT':'Ticket cuisine'}</h4><div class="tl"><span class="tn">${pad(o.n)}</span><span>${hm(batch?o.extra.find(x=>x.b===batch).t:o.t)}</span></div>${tpager(o)}<hr>${tnote(o,batch)}${posteBlocks(o,null,batch==null?0:batch)}</div>`}
 function clientTicket(o,batch){
   if(batch){const x=o.extra.find(e=>e.b===batch);return clientTicket({...o,lines:o.lines.filter(l=>l.b===batch),total:x.total,pay:x.pay,given:x.given,t:x.t,extra:[],isAdd:true})}
   const top=o.n?`<div class="tl"><span>Votre numéro</span><span>${hm(o.t)}</span></div><div class="tn" style="font-size:40px;text-align:center">${pad(o.n)}</div>${tpager(o)}`
@@ -1023,7 +1030,7 @@ function renderKitchen(){
    ${list.length?`<div class="orders">${list.map(o=>{const age=Math.floor((Date.now()-o.t)/60000);const hasAdd=o.status==='prep'&&o.doneB>=0;return `<div class="order ${o.status==='ready'?'ready':''} ${hasAdd?'hasadd':''}">
      <div class="order-top"><span class="tn">${pad(o.n)}</span>${o.pager?`<span class="pager">Bipeur ${esc(o.pager)}</span>`:''}<span class="state ${o.status==='ready'?'ready':''}">${o.status==='ready'?'Prête':hasAdd?'Ajout':'En cours'}</span></div>
      <div class="age ${age>=10&&o.status==='prep'?'late':''}">${hm(o.t)} · il y a ${age} min</div>
-     ${o.status==='ready'?`<div class="callout">${o.pager?`Bipez le <b>${esc(o.pager)}</b>`:`Appelez le <b>${pad(o.n)}</b>`}</div>`:posteBlocks(o,kFilter)}
+     ${o.status==='ready'?`<div class="callout">${o.pager?`Bipez le <b>${esc(o.pager)}</b>`:`Appelez le <b>${pad(o.n)}</b>`}</div>`:tnote(o)+posteBlocks(o,kFilter)}
      <div class="acts">${o.status==='prep'?`<button class="btn btn-ok" data-ready="${o.id}">Commande terminée</button>`:`<button class="btn btn-primary" data-given="${o.id}">Remise au client</button>`}</div></div>`}).join('')}</div>`
    :`<div class="empty">Aucune commande en attente. Les nouvelles ventes arrivent ici dès l'encaissement.</div>`}`;
 }
@@ -1235,7 +1242,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderCatalog();renderCart();updateBadge();syncUI();flush();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-06e';
+const APP_V='2026-12-14a';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -1551,6 +1558,19 @@ function openAlg(edit){
      if(e.target.closest('[data-ed]'))return openAlg(!edit);if(e.target.closest('[data-x]'))closeSheet()},'single')}
 const _robar=renderObar;renderObar=function(){_robar();const r=$('#obar [data-reset]');if(r)r.insertAdjacentHTML('beforebegin',`<button class="onum" data-rupt style="margin-left:auto${Object.keys(S.rupt||{}).length?';color:#c62828;border-color:#c62828':''}"><b>⛔${Object.keys(S.rupt||{}).length?' '+Object.keys(S.rupt).length:''}</b><small>Rupture</small></button><button class="onum" data-alg><b>⚠</b><small>Allergènes</small></button>`);if(r)r.style.marginLeft='0'};
 $('#catalog').addEventListener('click',e=>{if(e.target.closest('[data-alg]')){e.stopPropagation();openAlg(false)}if(e.target.closest('[data-rupt]')){e.stopPropagation();openRupt()}},true);
+/* Note pour la cuisine */
+function openNote(){const SUG=['Bien cuit','Peu cuit','Sans sel','Allergie','Pour un enfant','Coupé en morceaux','Pressé'];
+  sheet(`<div style="grid-column:1/-1"><h3 style="margin:0 0 6px">📝 Note pour la cuisine</h3><p class="hint" style="margin:0 0 8px">Imprimée sur le ticket cuisine et affichée sur l’écran cuisine.</p>
+   <textarea id="ntxt" rows="3" maxlength="140" style="width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:10px;border-radius:10px;border:2px solid #ccc" placeholder="Ex. : bien cuit, allergie arachide…">${esc(cartNote)}</textarea>
+   <div class="nchips">${SUG.map(x=>`<button data-sg="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+   <div style="display:flex;gap:8px">${cartNote?'<button class="btn btn-ghost" data-nclr>Effacer</button>':''}<button class="btn btn-primary" data-nok style="flex:1">OK</button></div></div>`,
+  e=>{const t=e.target.closest('button');if(!t)return;const ta=$('#ntxt');
+    if(t.dataset.sg){ta.value=ta.value.trim()?ta.value.trim()+', '+t.dataset.sg.toLowerCase():t.dataset.sg;ta.focus();return}
+    if('nclr' in t.dataset){cartNote='';closeSheet();renderCart();return}
+    if('nok' in t.dataset){cartNote=ta.value.trim().replace(/\s+/g,' ');closeSheet();renderCart()}});
+  setTimeout(()=>$('#ntxt')?.focus(),80)}
+$('#cnote').addEventListener('click',e=>{if(e.target.closest('[data-note]'))openNote()});
+
 /* Rupture : marquer un produit comme plus disponible */
 S.rupt=S.rupt||{};
 function openRupt(){
@@ -1586,6 +1606,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 #menu .item.low .stk{background:#d97706}
 #menu .item.out{filter:grayscale(1);opacity:.45}
 #menu .item.out .stk{background:#c62828;font-size:14px}
+.cnote{display:flex;align-items:center;gap:8px;width:calc(100% - 24px);margin:6px 12px;padding:10px 12px;border:2px dashed #c9b8bd;border-radius:12px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}.cnote b{flex:1;font-weight:600}.cnote small{color:#8a1538;font-weight:700}.cnote.has{border:2px solid #e0a800;background:#fff8d6}.cnote.has b{font-weight:800}
+.knote{background:#fff3b0;border:2px solid #e0a800;color:#3a2a00;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:800;font-size:17px}
+.nchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.nchips button{padding:8px 12px;border-radius:999px;border:1px solid #ccc;background:#fff;font:inherit;font-size:15px}
 #stkban{grid-column:1/-1;background:#fff4e0;border:2px solid #d97706;color:#7a3e00;border-radius:12px;padding:10px 14px;margin:0;font-size:15px;line-height:1.35}
 .pk .pkstk{display:block;font-weight:800;color:#d97706;margin-top:2px}.pk.out{filter:grayscale(1);opacity:.4;pointer-events:none}
 .stkin{width:64px;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink)}

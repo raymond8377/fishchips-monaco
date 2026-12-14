@@ -132,6 +132,7 @@ main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px
 header{border-bottom:1px solid var(--gold)}
 .brand{color:var(--ink);font-family:Georgia,"Times New Roman",serif;letter-spacing:.02em}
 .card{border-color:color-mix(in srgb,var(--gold) 55%,transparent);box-shadow:0 10px 26px rgba(0,0,0,.28)}
+.knote{background:#fff3b0;border:3px solid #e0a800;color:#2a1d00;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:800;font-size:22px;line-height:1.25}
 </style>
 </head>
 <body>
@@ -303,6 +304,7 @@ function render(){
     return `<article class="card ${isAdd?'add':''} ${fresh.has(o.id)?'fresh':''}">
       <div class="top"><span class="n">${pad(o.n)}</span>${o.pager?`<span class="pager">Bipeur ${esc(o.pager)}</span>`:''}${isAdd?'<span class="tag">AJOUT</span>':''}
         <span class="age ${age>=10?'late':''}">${hm(last)} · ${age} min</span></div>
+      ${o.note?`<div class="knote">📝 ${esc(o.note)}</div>`:''}
       ${blocks}
       ${cuiDone(o)?`<button class="done-btn" data-undo="${o.id}" style="background:var(--surface-2);color:var(--salmon);border:2px dashed var(--salmon)">✓ Cuisine prête · attente du saumon</button>`:`<button class="done-btn" data-done="${o.id}">Terminée</button>`}</article>`}).join('');
   fresh.clear();
@@ -382,7 +384,7 @@ document.addEventListener('click',wake,{passive:true});
 start();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-06b';
+const APP_V='2026-12-14a';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
