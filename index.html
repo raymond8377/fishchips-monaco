@@ -411,7 +411,7 @@ header .logo{min-width:0}
 <body>
 <div class="app">
   <header>
-    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.17</small></div>
+    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.18</small></div>
     <button class="sync off" id="sync" type="button"><i></i><span>Cuisine non connectée</span></button>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" id="t-caisse" aria-selected="true" data-v="caisse">Caisse</button>
@@ -1059,7 +1059,14 @@ function tarifRows(){const r=[];MENU.forEach(m=>{if(m.deposit||m.pickOf)return;i
 function renderBilan(){
   const s=stats(),cupP=price('cup');
   const d=new Date(S.dayStart).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  $('#v-bilan').innerHTML=`<div class="lbl" style="margin-bottom:8px">Journée ouverte le ${d} à ${hm(S.dayStart)}</div>
+  const dk=t=>{const x=new Date(t);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate()},dl=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const byDay={};s.ok.forEach(o=>{const k=dk(o.t);(byDay[k]=byDay[k]||{t:o.t,n:0,v:0});if(o.n)byDay[k].n++;byDay[k].v+=oTotal(o)});
+  const days=Object.values(byDay).sort((a,b)=>a.t-b.t),today=dk(Date.now()),onlyToday=days.every(x=>dk(x.t)===today);
+  const head=onlyToday?`<div class="dayhead">📅 Bilan d’aujourd’hui · <b>${dl(Date.now())}</b></div>`
+   :`<div class="dayhead warn">⚠ Attention : ce bilan n’est <b>pas seulement aujourd’hui</b>. La journée n’a pas été clôturée depuis le ${d} à ${hm(S.dayStart)}.
+     <div class="daysplit">${days.map(x=>`<div class="${dk(x.t)===today?'tod':''}"><span>${dk(x.t)===today?'Aujourd’hui · ':''}${dl(x.t)}</span><span>${x.n} commande${x.n>1?'s':''}</span><b>${eur(x.v)}</b></div>`).join('')}</div>
+     <small>Pensez à clôturer la journée chaque soir après le service.</small></div>`;
+  $('#v-bilan').innerHTML=`${head}
    <div class="panel" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b style="flex:1;min-width:200px">🖨 Imprimante tickets (${IS_IOS?"iPhone : appli Thermer":"Android : appli RawBT"})</b>
      <button class="btn ${PRINT_AUTO()?'btn-primary':'btn-ghost'}" onclick="setPrintAuto(${PRINT_AUTO()?0:1})">${PRINT_AUTO()?'Impression auto : OUI':'Impression auto : NON'}</button>
      <button class="btn ${SHOWCLI()?'btn-primary':'btn-ghost'}" onclick="setShowCli(${SHOWCLI()?0:1})">${SHOWCLI()?'Bouton « Montrer au client » : OUI':'Bouton « Montrer au client » : NON'}</button>
@@ -1242,7 +1249,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderCatalog();renderCart();updateBadge();syncUI();flush();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-14a';
+const APP_V='2026-12-14b';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -1609,6 +1616,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 .cnote{display:flex;align-items:center;gap:8px;width:calc(100% - 24px);margin:6px 12px;padding:10px 12px;border:2px dashed #c9b8bd;border-radius:12px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}.cnote b{flex:1;font-weight:600}.cnote small{color:#8a1538;font-weight:700}.cnote.has{border:2px solid #e0a800;background:#fff8d6}.cnote.has b{font-weight:800}
 .knote{background:#fff3b0;border:2px solid #e0a800;color:#3a2a00;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:800;font-size:17px}
 .nchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.nchips button{padding:8px 12px;border-radius:999px;border:1px solid #ccc;background:#fff;font:inherit;font-size:15px}
+.dayhead{background:#e8f5e9;border:2px solid #2e7d32;color:#1b4d1e;border-radius:12px;padding:12px 16px;margin:0 0 12px;font-size:20px}.dayhead.warn{background:#fff4e0;border-color:#d97706;color:#5a2e00;font-size:17px}.dayhead small{display:block;margin-top:8px;font-size:14px}
+.daysplit{margin-top:10px;background:#fff;border-radius:8px;overflow:hidden}.daysplit div{display:grid;grid-template-columns:1fr auto auto;gap:16px;padding:8px 12px;border-bottom:1px solid #f0e0c8;color:#333}.daysplit div.tod{background:#e8f5e9;font-weight:700}
 #stkban{grid-column:1/-1;background:#fff4e0;border:2px solid #d97706;color:#7a3e00;border-radius:12px;padding:10px 14px;margin:0;font-size:15px;line-height:1.35}
 .pk .pkstk{display:block;font-weight:800;color:#d97706;margin-top:2px}.pk.out{filter:grayscale(1);opacity:.4;pointer-events:none}
 .stkin{width:64px;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink)}
