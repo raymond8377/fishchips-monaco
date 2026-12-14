@@ -391,7 +391,7 @@ header .logo{min-width:0}
 .pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
 .pgb{padding:14px 0;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-size:22px;font-weight:800;color:var(--ink)}
 .pgb.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.pgb.busy{opacity:.3;text-decoration:line-through}
+.pgb.busy{opacity:1}
 .npbtn{width:100%;font-size:16px;padding:14px}.npbtn[aria-pressed="true"]{background:#c62828!important;border-color:#c62828!important;color:#fff!important}
 .pgb.busy.on{opacity:1;text-decoration:none}
 .fcinfo{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--surface-2);border:2px solid var(--accent)}
@@ -411,7 +411,7 @@ header .logo{min-width:0}
 <body>
 <div class="app">
   <header>
-    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.18</small></div>
+    <div class="logo">Fish &amp; Chips<small>MONACO · MARCHÉ DE NOËL · v9.19</small></div>
     <button class="sync off" id="sync" type="button"><i></i><span>Cuisine non connectée</span></button>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" id="t-caisse" aria-selected="true" data-v="caisse">Caisse</button>
@@ -748,7 +748,7 @@ function openPay(){
         <button type="button" class="paybtn" data-rv>Appliquer ce prix</button>`:''}
       <div class="paygrid"><button class="paybtn" data-m="cb" aria-pressed="${mode==='cb'}">Carte</button><button class="paybtn" data-m="cash" aria-pressed="${mode==='cash'}">Espèces</button></div>
       ${prep&&!addTo?`<div class="paygrid"><button class="paybtn" data-cs="place" aria-pressed="${conso==='place'}">🍽 Sur place</button><button class="paybtn" data-cs="emporter" aria-pressed="${conso==='emporter'}">🥡 À emporter</button></div>`:''}
-      ${prep&&!addTo?`<div><div class="lbl">Bipeur remis au client (touchez le numéro)</div><div class="pgrid">${Array.from({length:20},(_,i)=>String(i+1)).map(n=>{const busy=busyPagers().has(n);return `<button type="button" class="pgb ${pager===n?'on':''} ${busy?'busy':''}" data-pg="${n}" ${busy?'title="Déjà donné"':''}>${n}</button>`}).join('')}</div></div>`:''}</div>
+      ${prep&&!addTo?`<div><div class="lbl">Bipeur remis au client (touchez le numéro)</div><div class="pgrid">${Array.from({length:20},(_,i)=>String(i+1)).map(n=>{const busy=busyPagers().has(n);return `<button type="button" class="pgb ${pager===n?'on':''} ${busy?'busy':''}" data-pg="${n}" >${n}</button>`}).join('')}</div></div>`:''}</div>
       <div class="col">${!mode?'<div class="empty" style="padding:14px 4px">Choisissez le moyen de paiement.</div>':mode==='cb'?'<div class="empty" style="padding:14px 4px">Passez la carte sur le TPE, puis validez.</div>':''}
       ${mode==='cash'?`<div class="lbl">Montant reçu</div><div class="cashq">${notes.map(v=>`<button data-g="${v}">${v===total?'Exact':eur(v)}</button>`).join('')}</div>
         <div class="cashin"><input id="given" inputmode="decimal" placeholder="Autre montant" value="${esc(given)}" aria-label="Montant reçu en euros"><span>€</span></div>
@@ -973,6 +973,8 @@ function finish(mode,given,pager,conso){
   if(prep)S.counter++;
   const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:prep?S.counter:null,t:Date.now(),
     lines:cart.map(l=>({...l,u:lineUnit(l),b:0})),total:cartTotal(),pay:mode,given,pager:prep?(pager||''):'',conso:prep?(conso||'place'):'',status:prep?'prep':'done',extra:[],batches:0,doneB:-1};if(prep&&cartNote)o.note=cartNote;cartNote='';
+  /* Bipeur réutilisé = il est revenu : l'ancienne commande avec ce bipeur est close automatiquement */
+  if(o.pager)S.orders.forEach(x=>{if(x!==o&&String(x.pager)===String(o.pager)&&(x.status==='prep'||x.status==='ready')){x.status='done';x.doneAt=Date.now();push({t:'status',id:x.id,status:'done'})}});
   S.orders.push(o);push({t:'save',id:o.id});save();cart=[];renderCart();$('#cart').classList.remove('open');updateBadge();
   if(PRINT_AUTO()){if(cupOnly){autoDone(o,o.total,mode,given,false,true);return}autoDone(o,o.total,mode,given);setTimeout(()=>printTicket(o),150);return}
   const head=o.n?`<div class="done-n"><span class="lbl">Commande validée · numéro à annoncer</span><div class="big">${pad(o.n)}</div>${o.pager?`<span class="pager" style="font-size:18px;margin-top:6px">Bipeur n° ${esc(o.pager)}</span>`:''}</div>`
@@ -1195,6 +1197,7 @@ function remindCheck(){
   S.orders.forEach(o=>{if(o.n&&(o.status==='prep'||o.status==='ready')&&now-o.t>=REMIND_MS){o.status='done';o.doneAt=Date.now();push({t:'status',id:o.id,status:'done'});n++}});
   if(n){save();updateBadge();renderObar()}
   /* Rappel à 10 min : fenêtre avec bip, tant que la commande n'est pas validée */
+  return; /* plus de rappel : les bipeurs se libèrent tout seuls */
   if(remShown||document.querySelector('#layer .sheet'))return;
   const late=S.orders.filter(o=>o.n&&o.status==='prep'&&now-o.t>=10*60e3&&now>=(o.remindAt||0)).sort((a,b)=>a.t-b.t)[0];
   if(!late)return;remShown=late.id;const el=$('#rem'),min=Math.floor((now-late.t)/60e3),others=S.orders.filter(o=>o.n&&o.status==='prep'&&o.id!==late.id&&now-o.t>=10*60e3).length;
@@ -1249,7 +1252,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderCatalog();renderCart();updateBadge();syncUI();flush();
 
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule */
-const APP_V='2026-12-14b';
+const APP_V='2026-12-14c';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){const k='fc-upd-'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 checkUpdate();setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
