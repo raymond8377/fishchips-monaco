@@ -596,7 +596,7 @@ $('#catalog').onclick=e=>{const qv=e.target.closest('[data-qv]');if(qv)return qu
 
 /* ---------- Fiche article ---------- */
 function openItem(m){
-  const st={variant:m.v?m.v[0].k:null,spicy:false,cheddar:false,nosauce:false,nocitron:false,nosalade:false,apart:false,tartex:false,sauces:[],qty:1,mix:[],cup:true};
+  const st={variant:m.v?m.v[0].k:null,spicy:false,cheddar:false,nosauce:false,nocitron:false,nosalade:false,apart:false,peusauce:false,plussauce:false,tartex:false,sauces:[],qty:1,mix:[],cup:true};
   const food=m.poste==='fry'||m.poste==='salmon'||m.poste==='chips';
   const noLbl=m.poste==='fry'?'Sans sauce tartare':m.poste==='salmon'?'Sans sauce':'';
   const isFC=m.v===FISHV||m.v===MIXV;
@@ -618,6 +618,7 @@ function openItem(m){
         ${isFC?`<button class="opt big" data-seul aria-pressed="${st.variant==='seul'}">${ico(m.mix?'box':'fish')}${m.mix?'Box seule (sans frites)':m.id==='enc'?'Calamars seuls (sans frites)':'Poisson seul (sans frites)'}</button>`:''}
         ${noLbl?`<button class="opt" data-o="nosauce" aria-pressed="${st.nosauce}">🚫 ${noLbl}</button>`:''}
         ${m.poste==='salmon'?`<button class="opt" data-o="nosalade" aria-pressed="${st.nosalade}">🥬 Sans salade</button><button class="opt" data-o="apart" aria-pressed="${st.apart}">🥣 Sauce séparée</button>`:''}
+        ${m.poste==='salmon'&&st.variant==='pain'?`<button class="opt" data-o="peusauce" aria-pressed="${st.peusauce}">🤏 Pas beaucoup de sauce</button><button class="opt" data-o="plussauce" aria-pressed="${st.plussauce}">➕ Un peu plus de sauce</button>`:''}
         ${m.poste==='fry'?`<button class="opt" data-o="nocitron" aria-pressed="${st.nocitron}">🍋 Sans citron</button>`:''}
         ${food?`<button class="opt" data-o="tartex" aria-pressed="${st.tartex}">🥣 Sauce tartare en plus +${eur(price('tartex')||0)}</button>`:''}
         ${m.spicy?`<button class="opt" data-o="spicy" aria-pressed="${st.spicy}">${ico('chili')}Spicy +${eur(price('spicy'))}</button>`:''}
@@ -632,9 +633,9 @@ function openItem(m){
     e=>{const t=e.target.closest('button');if(!t)return;
       if(t.dataset.sc){const k=t.dataset.sc;st.sauces=st.sauces.includes(k)?st.sauces.filter(x=>x!==k):[...st.sauces,k];draw();return}
       if('seul' in t.dataset){st.variant=st.variant==='seul'?'formule':'seul';draw()}
-      if(t.dataset.v){st.variant=t.dataset.v;draw()}
+      if(t.dataset.v){st.variant=t.dataset.v;if(st.variant!=='pain')st.peusauce=st.plussauce=false;draw()}
       else if(t.dataset.mx){const k=t.dataset.mx;st.mix=st.mix.includes(k)?st.mix.filter(x=>x!==k):[...st.mix,k];draw()}
-      else if(t.dataset.o){st[t.dataset.o]=!st[t.dataset.o];draw()}
+      else if(t.dataset.o){const o=t.dataset.o;st[o]=!st[o];if(st[o]){if(o==='peusauce')st.plussauce=st.nosauce=false;if(o==='plussauce')st.peusauce=st.nosauce=false;if(o==='nosauce')st.peusauce=st.plussauce=false}draw()}
       else if(t.dataset.q){st.qty=Math.max(1,st.qty+ +t.dataset.q);draw()}
       else if('x' in t.dataset)closeSheet();
       else if('add' in t.dataset){addLine(m,st,st.qty);if(m.cup&&st.cup)addLine(CUPIN,{},st.qty,true);closeSheet()}});
@@ -646,13 +647,13 @@ function openItem(m){
 function lineUnit(l){if(l.id==='remise')return -(l.amt||0);const m=M(l.id);if(m.deposit)return m.deposit*price('cup');
   return price(pkey(l.id,l.variant))+(l.spicy?price('spicy'):0)+(l.cheddar?price('cheddar'):0)+(l.tartex?(price('tartex')||0):0)}
 function lineLabel(l){const m=M(l.id);const v=vOf(m,l.variant);return m.name+(v?' · '+v.label:'')}
-function lineOpts(l){return [(l.mix&&l.mix.length)?l.mix.map(k=>MIXC.find(c=>c.k===k).label).join(', '):'',l.nosauce&&(M(l.id).poste==='salmon'?'Sans sauce':'Sans sauce tartare'),l.nocitron&&'Sans citron',l.nosalade&&'Sans salade',l.apart&&'Sauce séparée',l.tartex&&'+ Tartare',(l.sauces&&l.sauces.length)?l.sauces.map(k=>(SAUCES.find(s=>s.k===k)||{label:k}).label).join(' + '):'',l.spicy&&'Spicy',l.cheddar&&'Cheddar'].filter(Boolean).join(' · ')}
+function lineOpts(l){return [(l.mix&&l.mix.length)?l.mix.map(k=>MIXC.find(c=>c.k===k).label).join(', '):'',l.nosauce&&(M(l.id).poste==='salmon'?'Sans sauce':'Sans sauce tartare'),l.nocitron&&'Sans citron',l.nosalade&&'Sans salade',l.apart&&'Sauce séparée',l.peusauce&&'Pas beaucoup de sauce',l.plussauce&&'Un peu plus de sauce',l.tartex&&'+ Tartare',(l.sauces&&l.sauces.length)?l.sauces.map(k=>(SAUCES.find(s=>s.k===k)||{label:k}).label).join(' + '):'',l.spicy&&'Spicy',l.cheddar&&'Cheddar'].filter(Boolean).join(' · ')}
 function addLine(m,o,q,silent){
   const mix=(o.mix||[]).slice().sort();
   const sauces=(o.sauces||[]).slice().sort();
-  const k=[m.id,o.variant||'',!!o.spicy,!!o.cheddar,mix.join('+'),!!o.nosauce,!!o.nocitron,!!o.nosalade,!!o.apart,!!o.tartex,sauces.join('+')].join('|');
+  const k=[m.id,o.variant||'',!!o.spicy,!!o.cheddar,mix.join('+'),!!o.nosauce,!!o.nocitron,!!o.nosalade,!!o.apart,!!o.tartex,sauces.join('+'),!!o.peusauce,!!o.plussauce].join('|');
   const ex=cart.find(l=>l.k===k);
-  if(ex)ex.q+=q;else cart.push({k,id:m.id,variant:o.variant||null,spicy:!!o.spicy,cheddar:!!o.cheddar,nosauce:!!o.nosauce,nocitron:!!o.nocitron,nosalade:!!o.nosalade,apart:!!o.apart,tartex:!!o.tartex,sauces,mix,q});
+  if(ex)ex.q+=q;else cart.push({k,id:m.id,variant:o.variant||null,spicy:!!o.spicy,cheddar:!!o.cheddar,nosauce:!!o.nosauce,nocitron:!!o.nocitron,nosalade:!!o.nosalade,apart:!!o.apart,peusauce:!!o.peusauce,plussauce:!!o.plussauce,tartex:!!o.tartex,sauces,mix,q});
   renderCart();if(!silent)toast(`${q}× ${lineLabel({id:m.id,variant:o.variant})} ajouté`);
 }
 const cartTotal=()=>cart.reduce((s,l)=>s+lineUnit(l)*l.q,0);
@@ -977,7 +978,7 @@ function finish(mode,given,pager,conso){
 function byPoste(o,batch){
   const P={fry:[],salmon:[],chips:[],bar:[]};
   const lines=o.lines.filter(l=>batch==null||(l.b||0)===batch);
-  lines.forEach(l=>{const m=M(l.id);if(!m||!m.poste)return;const v=vOf(m,l.variant);const sp=(l.spicy?' — SPICY':'')+(l.nosauce?(m.poste==='salmon'?' — SANS SAUCE':' — SANS TARTARE'):'')+(l.nocitron?' — SANS CITRON':'')+(l.nosalade?' — SANS SALADE':'')+(l.apart?' — SAUCE SEPAREE':'')+(l.tartex?' — + TARTARE':'')+((l.sauces&&l.sauces.length)?' — + '+l.sauces.map(k=>({bbq:'BARBECUE',samourai:'SAMOURAI'}[k]||k.toUpperCase())).join(' + '):'');
+  lines.forEach(l=>{const m=M(l.id);if(!m||!m.poste)return;const v=vOf(m,l.variant);const sp=(l.spicy?' — SPICY':'')+(l.nosauce?(m.poste==='salmon'?' — SANS SAUCE':' — SANS TARTARE'):'')+(l.nocitron?' — SANS CITRON':'')+(l.nosalade?' — SANS SALADE':'')+(l.apart?' — SAUCE SEPAREE':'')+(l.peusauce?' — PEU DE SAUCE':'')+(l.plussauce?' — PLUS DE SAUCE':'')+(l.tartex?' — + TARTARE':'')+((l.sauces&&l.sauces.length)?' — + '+l.sauces.map(k=>({bbq:'BARBECUE',samourai:'SAMOURAI'}[k]||k.toUpperCase())).join(' + '):'');
     const served=batch==null&&o.status==='prep'&&(l.b||0)<=o.doneB, isAdd=(l.b||0)>0;
     const tag=x=>`<span class="${served?'served':''}">${isAdd&&!served?'<span class="addtag">AJOUT</span>':''}${x}</span>`;
     const push=(k,x)=>P[k].push(tag(x));
