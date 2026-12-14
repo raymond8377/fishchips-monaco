@@ -596,7 +596,8 @@ $('#catalog').onclick=e=>{const qv=e.target.closest('[data-qv]');if(qv)return qu
 
 /* ---------- Fiche article ---------- */
 function openItem(m){
-  const st={variant:m.v?m.v[0].k:null,spicy:false,cheddar:false,nosauce:false,nocitron:false,nosalade:false,apart:false,peusauce:false,plussauce:false,tartex:false,sauces:[],qty:1,mix:[],cup:true};
+  const VR=k=>!!(S.rupt&&S.rupt[m.id+':'+k]);
+  const st={variant:m.v?((m.v.find(v=>!VR(v.k))||m.v[0]).k):null,spicy:false,cheddar:false,nosauce:false,nocitron:false,nosalade:false,apart:false,peusauce:false,plussauce:false,tartex:false,sauces:[],qty:1,mix:[],cup:true};
   const food=m.poste==='fry'||m.poste==='salmon'||m.poste==='chips';
   const noLbl=m.poste==='fry'?'Sans sauce tartare':m.poste==='salmon'?'Sans sauce':'';
   const isFC=m.v===FISHV||m.v===MIXV;
@@ -611,7 +612,7 @@ function openItem(m){
     sheet(`<div class="col"><h3>${esc(m.name)}</h3><div class="sub">${esc(m.sub)}</div>
       ${isFC?`<div class="fcinfo">${st.variant==='formule'?`${ico('combo')}<div><b>${m.mix?'Box complète':m.id==='enc'?'Cornet de calamars complet':'Fish &amp; chips complet'}</b><small>Frites, citron${st.nosauce?'':' et sauce tartare'} compris${st.nosauce?' · SANS SAUCE TARTARE':''}</small></div>`:`${ico(m.mix?'box':'fish')}<div><b>${m.mix?'Box seule':m.id==='enc'?'Calamars seuls':'Poisson seul'}</b><small>Sans frites${st.nosauce?', sans sauce tartare':''}</small></div>`}<span class="num">${price(pkey(m.id,st.variant))==null?'à définir':eur(price(pkey(m.id,st.variant)))}</span></div>`:''}
       ${m.v&&!isFC?`<div><div class="lbl">${m.id==='sal'?'Service':m.cup?'Taille':'Formule'}</div><div class="seg" style="margin-top:6px">${m.v.map(v=>{const p=price(pkey(m.id,v.k));
-        return `<button class="choice" data-v="${v.k}" aria-pressed="${st.variant===v.k}">${ico(v.ic)}<b>${esc(v.label)}</b><small>${esc(v.sub)}</small><span class="num">${p==null?'à définir':eur(p+(m.cup&&st.cup?price('cup'):0))}</span></button>`}).join('')}</div></div>`:''}
+        return VR(v.k)?`<button class="choice" data-vr="${v.k}" style="opacity:.45;filter:grayscale(1)">${ico(v.ic)}<b>${esc(v.label)}</b><small>${esc(v.sub)}</small><span class="num" style="color:#c62828">⛔ RUPTURE</span></button>`:`<button class="choice" data-v="${v.k}" aria-pressed="${st.variant===v.k}">${ico(v.ic)}<b>${esc(v.label)}</b><small>${esc(v.sub)}</small><span class="num">${p==null?'à définir':eur(p+(m.cup&&st.cup?price('cup'):0))}</span></button>`}).join('')}</div></div>`:''}
 
       </div><div class="col">
       ${hasOpts?`<div><div class="lbl">${m.cup?'Eco Cup':(isFC||m.poste==='salmon')?'Modifier':'Suppléments'}</div><div class="opts" style="margin-top:6px">
@@ -632,13 +633,14 @@ function openItem(m){
       <div class="row2"><button class="btn btn-ghost" data-x>Annuler</button><button class="btn btn-primary" data-add ${missing?'disabled':''}>Ajouter</button></div></div>`,
     e=>{const t=e.target.closest('button');if(!t)return;
       if(t.dataset.sc){const k=t.dataset.sc;st.sauces=st.sauces.includes(k)?st.sauces.filter(x=>x!==k):[...st.sauces,k];draw();return}
+      if(t.dataset.vr){toast('En rupture',1800);return}
       if('seul' in t.dataset){st.variant=st.variant==='seul'?'formule':'seul';draw()}
       if(t.dataset.v){st.variant=t.dataset.v;if(st.variant!=='pain')st.peusauce=st.plussauce=false;draw()}
       else if(t.dataset.mx){const k=t.dataset.mx;st.mix=st.mix.includes(k)?st.mix.filter(x=>x!==k):[...st.mix,k];draw()}
       else if(t.dataset.o){const o=t.dataset.o;st[o]=!st[o];if(st[o]){if(o==='peusauce')st.plussauce=st.nosauce=false;if(o==='plussauce')st.peusauce=st.nosauce=false;if(o==='nosauce')st.peusauce=st.plussauce=false}draw()}
       else if(t.dataset.q){st.qty=Math.max(1,st.qty+ +t.dataset.q);draw()}
       else if('x' in t.dataset)closeSheet();
-      else if('add' in t.dataset){addLine(m,st,st.qty);if(m.cup&&st.cup)addLine(CUPIN,{},st.qty,true);closeSheet()}});
+      else if('add' in t.dataset){if(st.variant&&VR(st.variant))return toast('En rupture',1800);addLine(m,st,st.qty);if(m.cup&&st.cup)addLine(CUPIN,{},st.qty,true);closeSheet()}});
   };
   draw();
 }
@@ -1391,6 +1393,7 @@ function decorateStock(){
     else{s.textContent='Reste '+left;if(left<=S.stockAlert)b.classList.add('low')}
     b.appendChild(s)});
   const low=STK().map(m=>[m,stockLeft(m.id,false)]).filter(([m,l])=>l!=null&&l<=S.stockAlert);
+  Object.keys(S.rupt||{}).filter(k=>k.includes(':')).forEach(k=>{const [a,v]=k.split(':'),mm=M(a),vv=mm&&vOf(mm,v);if(vv&&!S.rupt[a])low.push([{id:k,name:v==='pain'?'Sandwich saumon':'Saumon '+vv.label.toLowerCase()},0])});
   let bn=$('#stkban');
   if(!low.length){bn&&bn.remove();return}
   if(!bn){bn=document.createElement('div');bn.id='stkban';$('#menu').prepend(bn)}
@@ -1551,10 +1554,10 @@ S.rupt=S.rupt||{};
 function openRupt(){
   const list=ALL.filter(m=>!m.pickOf&&!m.deposit&&(!m.hidden||m.pick)&&!['cupsell','cupin','cupout','remise'].includes(m.id)&&MENU.includes(m));
   const draw=()=>sheet(`<div style="grid-column:1/-1"><h2 style="margin:0">⛔ Rupture</h2><p class="hint" style="margin:4px 0 12px">Touchez un produit quand il n'y en a plus. Il devient gris dans la caisse et on ne peut plus le vendre. Touchez-le à nouveau quand il revient.</p>
-    <div class="opts">${list.map(m=>`<button class="opt" data-ru="${m.id}" aria-pressed="${!!S.rupt[m.id]}" style="${S.rupt[m.id]?'background:#c62828;color:#fff;border-color:#c62828':''}">${S.rupt[m.id]?'⛔ ':''}${esc(m.name)}</button>`).join('')}</div>
+    <div class="opts">${list.flatMap(m=>[[m.id,m.name],...(m.id==='sal'?m.v.map(v=>[m.id+':'+v.k,'Saumon · '+v.label+(v.k==='pain'?' (sandwich)':'')]):[])]).map(([id,nm])=>`<button class="opt" data-ru="${id}" aria-pressed="${!!S.rupt[id]}" style="${S.rupt[id]?'background:#c62828;color:#fff;border-color:#c62828':''}">${S.rupt[id]?'⛔ ':''}${esc(nm)}</button>`).join('')}</div>
     <div class="row2" style="margin-top:14px">${Object.keys(S.rupt).length?'<button class="btn btn-ghost" data-r0>Tout remettre en vente</button>':'<span></span>'}<button class="btn btn-primary" data-x>Fermer</button></div></div>`,
     e=>{const t=e.target.closest('button');if(!t)return;
-      if(t.dataset.ru){const id=t.dataset.ru;if(S.rupt[id])delete S.rupt[id];else{S.rupt[id]=true;cart=cart.filter(l=>l.id!==id)}save();renderCatalog();renderCart();renderObar();draw()}
+      if(t.dataset.ru){const id=t.dataset.ru;if(S.rupt[id])delete S.rupt[id];else{S.rupt[id]=true;const [a,v]=id.split(':');cart=cart.filter(l=>!(l.id===a&&(!v||l.variant===v)))}save();renderCatalog();renderCart();renderObar();draw()}
       else if('r0' in t.dataset){S.rupt={};save();renderCatalog();renderCart();renderObar();draw()}
       else if('x' in t.dataset)closeSheet()});
   draw();
