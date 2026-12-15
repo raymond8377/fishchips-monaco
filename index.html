@@ -851,7 +851,7 @@ function escposTicket(o,batch){
   o.lines.forEach(l=>{row(`${l.q}x ${lineLabel(l)}`,peur(l.u*l.q));const op=lineOpts(l);if(op){T('   '+op);NL()}});
   line();C(27,69,1);C(29,33,1);row('TOTAL TTC'.padEnd(10),peur(oTotal(o)));C(29,33,0);C(27,69,0);
   if(o.quote){}else if(o.total<0)row('Rendu en especes',peur(-o.total));
-  else{row(o.pay==='cb'?'Paye par carte':'Especes recues',o.pay==='cb'?'':peur(o.given));if(o.pay==='cash'&&o.given>o.total)row('Rendu',peur(o.given-o.total))}
+  else{row(o.pay==='cb'?'Paye par carte':'Especes recues',o.pay==='cb'?'':peur(o.given));if(o.pay==='cash'&&o.given>o.total){C(27,69,1);C(29,33,17);T('RENDU '+peur(o.given-o.total));NL();C(29,33,0);C(27,69,0)}}
   line();C(27,97,1);
   if(o.lines.some(l=>l.id==='cupin')){T(`Consigne Eco Cup ${peur(price('cup'))} incluse.`);NL();T('Rapportez le cup, on vous rembourse.');NL()}
   if(o.conso){C(27,69,1);C(29,33,17);T(o.conso==='place'?'SUR PLACE':'A EMPORTER');NL();C(29,33,0);C(27,69,0);if(o.conso!=='place'){const dd=new Date(o.t);T('Prepare le '+dd.toLocaleDateString('fr-FR')+' a '+hm(o.t));NL();C(27,69,1);T('A consommer immediatement');NL();C(27,69,0)}T('-'.repeat(W));NL()}
@@ -952,8 +952,18 @@ function printTicket(o,batch){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;e.stopPropagation();
   const o=S.orders.find(x=>x.id===b.dataset.print);if(o)printTicket(o,b.dataset.b?+b.dataset.b:undefined)},true);
 /* Impression auto : pas d'écran ticket, juste un message rapide puis retour à la caisse */
+/* Monnaie à rendre : grand bandeau qui reste affiché (même après l'impression) jusqu'à ce qu'on touche « C'est rendu » */
+function showChange(given,tot){const r=Math.round((given-tot)*100)/100;if(!(r>0))return;let el=$('#rendu');
+  if(!el){el=document.createElement('div');el.id='rendu';document.body.appendChild(el)}
+  el.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(20,6,10,.85);display:flex;align-items:center;justify-content:center;padding:20px';
+  el.innerHTML=`<div style="background:#fff;color:#24141a;border-radius:20px;padding:26px 22px;width:min(460px,100%);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)">
+    <div style="font-size:16px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8c1d3a">Monnaie à rendre</div>
+    <div class="num" style="font-size:92px;line-height:1.05;font-weight:800;color:#2c8a57;margin:12px 0">${eur(r)}</div>
+    <div style="font-size:20px;color:#6e5a61;margin-bottom:22px">Reçu <b>${eur(given)}</b> · à payer <b>${eur(tot)}</b></div>
+    <button type="button" style="width:100%;padding:22px;border-radius:14px;background:#2c8a57;color:#fff;font-size:24px;font-weight:800;border:0">✓ C'est rendu</button></div>`;
+  el.hidden=false;el.querySelector('button').onclick=()=>{el.hidden=true}}
 function autoDone(o,tot,mode,given,isAdd,noPrint){
-  closeSheet();
+  closeSheet();if(mode==='cash')showChange(given,tot);
   const parts=[];
   if(o.n)parts.push((isAdd?'Ajout ':'Commande ')+pad(o.n));
   if(o.pager)parts.push('Bipeur '+o.pager);
@@ -975,6 +985,7 @@ function finish(mode,given,pager,conso){
     push({t:'save',id:ao.id});if(hasPrep)push({t:'status',id:ao.id,status:'prep'});
     addTo=null;cart=[];save();renderCart();$('#cart').classList.remove('open');updateBadge();
     if(PRINT_AUTO()){if(cupOnly){autoDone(ao,tot,mode,given,true,true);return}autoDone(ao,tot,mode,given,true);setTimeout(()=>printTicket(ao,b),150);return}
+    if(mode==='cash')showChange(given,tot);
     sheet(`<div class="done-n"><span class="lbl">Ajout enregistré</span><div class="big">${pad(ao.n)}</div>${ao.pager?`<span class="pager" style="font-size:18px;margin-top:6px">Bipeur n° ${esc(ao.pager)}</span>`:''}</div>
       <div class="tickets">${hasPrep?kitchenTicket(ao,b):''}${clientTicket(ao,b)}</div>
       <button class="btn btn-ghost" data-print="${ao.id}" data-b="${b}">🖨 Imprimer le ticket</button>
@@ -990,6 +1001,7 @@ function finish(mode,given,pager,conso){
   if(o.pager)S.orders.forEach(x=>{if(x!==o&&String(x.pager)===String(o.pager)&&(x.status==='prep'||x.status==='ready')){x.status='done';x.doneAt=Date.now();push({t:'status',id:x.id,status:'done'})}});
   S.orders.push(o);push({t:'save',id:o.id});save();cart=[];renderCart();$('#cart').classList.remove('open');updateBadge();
   if(PRINT_AUTO()){if(cupOnly){autoDone(o,o.total,mode,given,false,true);return}autoDone(o,o.total,mode,given);setTimeout(()=>printTicket(o),150);return}
+  if(mode==='cash')showChange(given,o.total);
   const head=o.n?`<div class="done-n"><span class="lbl">Commande validée · numéro à annoncer</span><div class="big">${pad(o.n)}</div>${o.pager?`<span class="pager" style="font-size:18px;margin-top:6px">Bipeur n° ${esc(o.pager)}</span>`:''}</div>`
     :`<div class="done-n"><span class="lbl">${o.total<0?'Rendez au client':'Opération enregistrée'}</span><div class="big">${eur(Math.abs(o.total))}</div></div>`;
   sheet(`${head}<div class="tickets">${o.n?kitchenTicket(o):''}${clientTicket(o)}</div>
