@@ -600,7 +600,8 @@ $('#catalog').onclick=e=>{const qv=e.target.closest('[data-qv]');if(qv)return qu
 /* ---------- Fiche article ---------- */
 function openItem(m){
   const VR=k=>!!(S.rupt&&S.rupt[m.id+':'+k]);
-  const st={variant:m.v?((m.v.find(v=>!VR(v.k))||m.v[0]).k):null,spicy:false,cheddar:false,nosauce:false,nocitron:false,noannette:false,nosalade:false,apart:false,peusauce:false,plussauce:false,tartex:false,sauces:[],qty:1,mix:[],cup:true,note:''};
+  const st={variant:m.v?((m.v.find(v=>!VR(v.k))||m.v[0]).k):null,spicy:false,cheddar:false,nosauce:false,nocitron:false,noannette:false,nosalade:false,apart:false,peusauce:false,plussauce:false,tartex:false,addfr:false,sauces:[],qty:1,mix:[],cup:true,note:''};
+  const FRP=()=>price(pkey('pf',null))||0;
   const canNote=!!m.poste&&m.poste!=='bar'&&!m.cup;
   const food=m.poste==='fry'||m.poste==='salmon'||m.poste==='chips';
   const noLbl=m.poste==='fry'?'Sans sauce tartare':m.poste==='salmon'?'Sans sauce':'';
@@ -609,7 +610,8 @@ function openItem(m){
   const draw=()=>{
     if(!canCheddar())st.cheddar=false;
     const b=price(pkey(m.id,st.variant));
-    const unit=b==null?null:b+(st.spicy?price('spicy'):0)+(st.cheddar?price('cheddar'):0)+(st.tartex?(price('tartex')||0):0);
+    if(st.variant!=='pain')st.addfr=false;
+    const unit=b==null?null:b+(st.addfr?FRP():0)+(st.spicy?price('spicy'):0)+(st.cheddar?price('cheddar'):0)+(st.tartex?(price('tartex')||0):0);
     const dep=m.cup&&st.cup?price('cup'):0;
     const missing=unit==null?'Prix pas encore fixé : renseignez-le dans Bilan › Tarifs.':'';
     const hasOpts=food||isFC||m.spicy||canCheddar()||m.cup;
@@ -622,6 +624,7 @@ function openItem(m){
       ${hasOpts?`<div><div class="lbl">${m.cup?'Eco Cup':(isFC||m.poste==='salmon')?'Modifier':'Suppléments'}</div><div class="opts" style="margin-top:6px">
         ${isFC?`<button class="opt big" data-seul aria-pressed="${st.variant==='seul'}">${ico(m.mix?'box':'fish')}${m.mix?'Box seule (sans frites)':m.id==='enc'?'Calamars seuls (sans frites)':'Poisson seul (sans frites)'}</button>`:''}
         ${noLbl?`<button class="opt" data-o="nosauce" aria-pressed="${st.nosauce}">🚫 ${noLbl}</button>`:''}
+        ${m.id==='sal'&&st.variant==='pain'?`<button class="opt big" data-o="addfr" aria-pressed="${st.addfr}" style="border-color:#d9b21f">🍟 Suggestion : ajouter des frites +${eur(FRP())}</button>`:''}
         ${m.poste==='salmon'?`<button class="opt" data-o="nosalade" aria-pressed="${st.nosalade}">🥬 Sans salade</button><button class="opt" data-o="apart" aria-pressed="${st.apart}">🥣 Sauce séparée</button>`:''}
         ${m.poste==='salmon'?`<button class="opt" data-o="peusauce" aria-pressed="${st.peusauce}">🤏 Pas beaucoup de sauce</button><button class="opt" data-o="plussauce" aria-pressed="${st.plussauce}">➕ Un peu plus de sauce</button>`:''}
         ${m.poste==='fry'?`<button class="opt" data-o="nocitron" aria-pressed="${st.nocitron}">🍋 Sans citron</button>`:''}
@@ -646,7 +649,7 @@ function openItem(m){
       else if(t.dataset.o){const o=t.dataset.o;st[o]=!st[o];if(st[o]){if(o==='peusauce')st.plussauce=st.nosauce=false;if(o==='plussauce')st.peusauce=st.nosauce=false;if(o==='nosauce')st.peusauce=st.plussauce=false}draw()}
       else if(t.dataset.q){st.qty=Math.max(1,st.qty+ +t.dataset.q);draw()}
       else if('x' in t.dataset)closeSheet();
-      else if('add' in t.dataset){if(st.variant&&VR(st.variant))return toast('En rupture',1800);st.note=(st.note||'').trim().replace(/\s+/g,' ');addLine(m,st,st.qty);if(m.cup&&st.cup)addLine(CUPIN,{},st.qty,true);closeSheet()}});
+      else if('add' in t.dataset){if(st.variant&&VR(st.variant))return toast('En rupture',1800);st.note=(st.note||'').trim().replace(/\s+/g,' ');addLine(m,st,st.qty);if(st.addfr)addLine(M('pf'),{},st.qty,true);if(m.cup&&st.cup)addLine(CUPIN,{},st.qty,true);closeSheet()}});
     const ni=document.querySelector('#layer [data-inote]');if(ni)ni.oninput=()=>{st.note=ni.value};
   };
   draw();
@@ -1554,7 +1557,7 @@ function printReport(final){try{const R=reportRows(final);
 closeDay=function(){const s=stats(),c=cashState();
   confirmBox('Clôturer et remettre à zéro ?',`Le ticket Z est imprimé (${eur(s.sales)}, ${s.nOrders} commandes${c.cnt==null?', caisse pas encore comptée':' · '+ecartTxt(c.ecart)}). Puis la caisse repart de zéro : numéros à 001, bipeurs libres, stocks effacés.`,'Imprimer le Z et remettre à zéro',()=>{
     printReport(true);S.zNum++;
-    const cl={z:S.zNum,start:S.dayStart,end:Date.now(),ca:s.sales,cb:s.cb,cash:s.cash,n:s.nOrders,cupIn:s.cupIn,cupOut:s.cupOut,fond:c.fond,counted:c.cnt,ecart:c.ecart,hours:hourly()};
+    const cl={z:S.zNum,start:S.dayStart,end:Date.now(),ca:s.sales,cb:s.cb,cash:s.cash,n:s.nOrders,cupIn:s.cupIn,cupOut:s.cupOut,fond:c.fond,counted:c.cnt,ecart:c.ecart,hours:hourly(),rows:s.rows,ords:dayOrders()};
     S.archives.push(cl);push({t:'closure',data:{...cl,rows:s.rows}});
     S.orders.filter(o=>o.status==='prep'||o.status==='ready').forEach(o=>push({t:'status',id:o.id,status:'done'}));
     S.orders=[];S.counter=0;S.dayStart=Date.now();S.count=null;S.stock={};addTo=null;cart=[];save();updateBadge();renderCart();renderObar();if(view==='bilan')renderBilan();toast('Ticket Z imprimé · caisse remise à zéro',3000)})};
@@ -1605,9 +1608,33 @@ function openRupt(){
   draw();
 }
 
+/* ---------- Remise à zéro automatique chaque jour ----------
+   La journée commerciale va de 5 h du matin à 5 h le lendemain (service du soir compris).
+   Au premier passage dans une nouvelle journée, la précédente est archivée (sans imprimer de Z)
+   et la numérotation repart à 001. */
+const DAY_CUT_H=5;
+const bizDay=t=>{const d=new Date(t-DAY_CUT_H*3600e3);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function dayOrders(){return S.orders.map(o=>({n:o.n,t:o.t,tot:oTotal(o),pay:o.pay,pager:o.pager||'',st:o.status,adds:(o.extra||[]).length,
+  items:o.lines.map(l=>(l.q>1?l.q+'× ':'')+lineLabel(l)).join(', ')}))}
+function autoDayReset(){
+  if(bizDay(S.dayStart)===bizDay(Date.now()))return;
+  if(S.orders.length){const s=stats(),c=cashState();S.zNum++;
+    const cl={z:S.zNum,auto:true,start:S.dayStart,end:Date.now(),ca:s.sales,cb:s.cb,cash:s.cash,n:s.nOrders,cupIn:s.cupIn,cupOut:s.cupOut,fond:c.fond,counted:c.cnt,ecart:c.ecart,hours:hourly(),rows:s.rows,ords:dayOrders()};
+    S.archives.push(cl);push({t:'closure',data:cl});
+    S.orders.filter(o=>o.status==='prep'||o.status==='ready').forEach(o=>push({t:'status',id:o.id,status:'done'}))}
+  S.orders=[];S.counter=0;S.dayStart=Date.now();S.count=null;addTo=null;cart=[];save();
+  updateBadge();renderCart();renderObar();if(view==='bilan')renderBilan();toast('Nouvelle journée : numéros repartis à 001',3000)}
+function daysPanel(){const A=S.archives.slice().reverse().slice(0,60);
+  const dl=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  return `<div class="panel"><h3>📅 Jours précédents</h3>${A.length?A.map(a=>`<details style="border-bottom:1px solid var(--line);padding:8px 0">
+    <summary style="cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="flex:1;text-transform:capitalize">${dl(a.start)}</b><span>${a.n} commande${a.n>1?'s':''}</span><b class="num">${eur(a.ca)}</b></summary>
+    <div class="hint" style="margin:6px 0">Carte ${eur(a.cb)} · Espèces ${eur(a.cash)}${a.cupIn?` · Eco Cup ${a.cupIn} donnés / ${a.cupOut} rendus`:''}${a.auto?' · clôture automatique':''}</div>
+    ${a.ords&&a.ords.length?a.ords.slice().reverse().map(o=>`<div class="hist-row ${o.st==='cancel'?'cx':''}"><b class="num" style="font-size:18px">${o.n?pad(o.n):'—'}</b><span>${hm(o.t)} · ${o.tot<0?'Retour Eco Cup':o.pay==='cb'?'Carte':'Espèces'}${o.pager?' · bipeur '+esc(o.pager):''}${o.adds?' · +'+o.adds+' ajout':''}<br><small>${esc(o.items||'')}</small></span><span class="num">${eur(o.tot)}</span>${o.st==='cancel'?'<span class="mini">Annulée</span>':''}</div>`).join('')
+      :'<div class="empty">Détail des commandes pas enregistré pour ce jour (clôturé avant la mise à jour).</div>'}</details>`).join(''):'<div class="empty">Aucune journée archivée pour l’instant.</div>'}</div>`}
+
 /* ---------- Bilan : nouveaux panneaux ---------- */
 const _rbil=renderBilan;renderBilan=function(){_rbil();
-  const cols=$('#v-bilan .cols');if(cols)cols.insertAdjacentHTML('afterbegin',packPanel()+cashPanel()+stockPanel()+rushPanel());
+  const cols=$('#v-bilan .cols');if(cols){cols.insertAdjacentHTML('afterbegin',packPanel()+cashPanel()+stockPanel()+rushPanel());cols.insertAdjacentHTML('beforeend',daysPanel())}
   const bar=$('#copyz')?.parentNode;if(bar)bar.insertAdjacentHTML('afterbegin',`<button class="btn btn-ghost" id="printx">🖨 Ticket X (bilan en cours)</button>`);
   $('#closeday')&&($('#closeday').textContent='🖨 Ticket Z et clôture');
   $('#printx')&&($('#printx').onclick=()=>printReport(false));
@@ -1618,6 +1645,8 @@ const _rbil=renderBilan;renderBilan=function(){_rbil();
   document.querySelectorAll('#v-bilan .stkin').forEach(i=>i.onchange=()=>{const v=parseInt(i.value);if(isNaN(v))delete S.stock[i.dataset.stk];else S.stock[i.dataset.stk]=v;save();renderCatalog();renderBilan();toast('Stock enregistré')});
 };
 renderCatalog();renderObar();
+autoDayReset();setInterval(autoDayReset,60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoDayReset()});
 /* Sécurité : au retour de l'appli d'impression, on ferme toute fenêtre d'encaissement restée ouverte */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const s=$('#layer .sheet');if(s&&(s.classList.contains('done')||(!cart.length&&s.querySelector('[data-m]'))))closeSheet()}});
 </script>
