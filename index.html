@@ -625,7 +625,7 @@ function openItem(m){
         ${m.poste==='salmon'?`<button class="opt" data-o="nosalade" aria-pressed="${st.nosalade}">🥬 Sans salade</button><button class="opt" data-o="apart" aria-pressed="${st.apart}">🥣 Sauce séparée</button>`:''}
         ${m.poste==='salmon'?`<button class="opt" data-o="peusauce" aria-pressed="${st.peusauce}">🤏 Pas beaucoup de sauce</button><button class="opt" data-o="plussauce" aria-pressed="${st.plussauce}">➕ Un peu plus de sauce</button>`:''}
         ${m.poste==='fry'?`<button class="opt" data-o="nocitron" aria-pressed="${st.nocitron}">🍋 Sans citron</button>`:''}
-        ${food?`<button class="opt" data-o="noannette" aria-pressed="${st.noannette}">🚫 Sans Annette</button>`:''}
+        ${m.poste==='salmon'?`<button class="opt" data-o="noannette" aria-pressed="${st.noannette}">🚫 Sans Annette</button>`:''}
         ${food?`<button class="opt" data-o="tartex" aria-pressed="${st.tartex}">🥣 Sauce tartare en plus +${eur(price('tartex')||0)}</button>`:''}
         ${m.spicy?`<button class="opt" data-o="spicy" aria-pressed="${st.spicy}">${ico('chili')}Spicy +${eur(price('spicy'))}</button>`:''}
         ${canCheddar()?`<button class="opt" data-o="cheddar" aria-pressed="${st.cheddar}">${ico('cheese')}Cheddar +${eur(price('cheddar'))}</button>`:''}
@@ -728,6 +728,9 @@ const PAGER_FREE_MS=30*60e3;
 /* Avertissement : bipeur donné il y a moins de 5 min (souvent une erreur de numéro) */
 function pagerWarn(p){if(!p)return '';const now=Date.now();const x=S.orders.filter(o=>String(o.pager)===String(p)&&(o.status==='prep'||o.status==='ready')&&now-o.t<5*60e3).sort((a,b)=>b.t-a.t)[0];if(!x)return '';const m=Math.max(1,Math.round((now-x.t)/60e3));
   return `<div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:#fff3cd;border:2px solid #e0a800;color:#5c4400;font-weight:700;font-size:17px">⚠️ Attention : le bipeur ${esc(p)} a été donné il y a ${m} min (commande ${pad(x.n)}). Vérifiez le numéro.</div>`}
+/* Bipeur suggéré : le prochain libre après le dernier donné (1 → 20 puis on repart à 1) */
+function suggestPager(){const busy=busyPagers();const last=[...S.orders].filter(o=>o.pager).sort((a,b)=>b.t-a.t)[0];let s=last?(+last.pager||0):0;
+  for(let i=0;i<20;i++){s=s%20+1;if(!busy.has(String(s)))return String(s)}return ''}
 function busyPagers(){const now=Date.now();return new Set(S.orders.filter(o=>(o.status==='prep'||o.status==='ready')&&o.pager&&now-o.t<PAGER_FREE_MS).map(o=>String(o.pager)))}
 function openPay(){
   let total=cartTotal();const prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar');
@@ -738,7 +741,7 @@ function openPay(){
       e=>{if(e.target.closest('[data-x]'))closeSheet();if(e.target.closest('[data-ok]'))finish('cash',0,'')},'single');
     return;
   }
-  let mode=null,given='',pager='',conso='place',rOpen=false,rIn='';window._np=false;
+  let mode=null,given='',pager=(prep&&!addTo)?suggestPager():'',conso='place',rOpen=false,rIn='';window._np=false;
   const base=()=>cart.filter(l=>l.id!=='remise').reduce((s,l)=>s+lineUnit(l)*l.q,0);
   const curR=()=>{const r=cart.find(l=>l.id==='remise');return r?r.amt:0};
   const setR=a=>{a=Math.round(Math.max(0,Math.min(a,base()))*100)/100;cart=cart.filter(l=>l.id!=='remise');if(a>0)cart.push({k:'remise',id:'remise',variant:null,q:1,amt:a,sauces:[],mix:[]});given='';renderCart()};
@@ -755,7 +758,7 @@ function openPay(){
         <button type="button" class="paybtn" data-rv>Appliquer ce prix</button>`:''}
       <div class="paygrid"><button class="paybtn" data-m="cb" aria-pressed="${mode==='cb'}">Carte</button><button class="paybtn" data-m="cash" aria-pressed="${mode==='cash'}">Espèces</button></div>
       ${prep&&!addTo?`<div class="paygrid"><button class="paybtn" data-cs="place" aria-pressed="${conso==='place'}">🍽 Sur place</button><button class="paybtn" data-cs="emporter" aria-pressed="${conso==='emporter'}">🥡 À emporter</button></div>`:''}
-      ${prep&&!addTo?`<div><div class="lbl">Bipeur remis au client (touchez le numéro)</div><div class="pgrid">${Array.from({length:20},(_,i)=>String(i+1)).map(n=>{const busy=busyPagers().has(n);return `<button type="button" class="pgb ${pager===n?'on':''} ${busy?'busy':''}" data-pg="${n}" >${n}</button>`}).join('')}</div>${pagerWarn(pager)}</div>`:''}</div>
+      ${prep&&!addTo?`<div><div class="lbl">Bipeur remis au client${pager?` : <b style="color:#2c8a57;font-size:1.3em">n° ${esc(pager)}</b> (suggéré, touchez un autre numéro pour changer)`:' (touchez le numéro)'}</div><div class="pgrid">${Array.from({length:20},(_,i)=>String(i+1)).map(n=>{const busy=busyPagers().has(n);return `<button type="button" class="pgb ${pager===n?'on':''} ${busy?'busy':''}" data-pg="${n}" >${n}</button>`}).join('')}</div>${pagerWarn(pager)}</div>`:''}</div>
       <div class="col">${!mode?'<div class="empty" style="padding:14px 4px">Choisissez le moyen de paiement.</div>':mode==='cb'?'<div class="empty" style="padding:14px 4px">Passez la carte sur le TPE, puis validez.</div>':''}
       ${mode==='cash'?`<div class="lbl">Montant reçu</div><div class="cashq">${notes.map(v=>`<button data-g="${v}">${v===total?'Exact':eur(v)}</button>`).join('')}</div>
         <div class="cashin"><input id="given" inputmode="decimal" placeholder="Autre montant" value="${esc(given)}" aria-label="Montant reçu en euros"><span>€</span></div>
