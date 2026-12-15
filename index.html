@@ -855,7 +855,7 @@ function escposTicket(o,batch){
   if(o.n){T('Gardez ce ticket jusqu\'au retrait.');NL();T('En cas de souci, montrez-le au stand.');NL()}
   if(o.quote){C(27,69,1);T('NON PAYE - ne vaut pas recu');NL();C(27,69,0)}
   T('Merci et a bientot !');NL();NL();NL();NL();C(29,86,66,0);
-  let bin='';K.concat(B).forEach(b=>bin+=String.fromCharCode(b));return btoa(bin);
+  let bin='';B.concat(K).forEach(b=>bin+=String.fromCharCode(b));return btoa(bin);
 }
 /* iPhone / iPad : envoi du ticket à l'appli « Mobile Print Util » (Bluetooth), en HTML encodé base64 */
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -929,7 +929,7 @@ function imgKitchen(o,batch){
 }
 function shareTicket(o,batch){
   let img=imgTicket(o,batch);
-  if(o.n&&KITCHEN_PRINT()){const k=imgKitchen(o,batch),cv=document.createElement('canvas');cv.width=576;cv.height=k.height+img.height;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.drawImage(k,0,0);c.drawImage(img,0,k.height);img=cv}
+  if(o.n&&KITCHEN_PRINT()){const k=imgKitchen(o,batch),cv=document.createElement('canvas');cv.width=576;cv.height=k.height+img.height;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.drawImage(img,0,0);c.drawImage(k,0,img.height);img=cv}
   const url=img.toDataURL('image/png'),bin=atob(url.split(',')[1]),u8=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
   const file=new File([u8],`ticket-${o.n?pad(o.n):'recu'}.png`,{type:'image/png'});
