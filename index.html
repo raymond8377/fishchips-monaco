@@ -451,7 +451,7 @@ header .logo{min-width:0}
 <div id="rem" hidden></div>
 
 <script>
-const POSTES={fry:{name:'Friture',c:'var(--fry)'},salmon:{name:'Saumon planche',c:'var(--salmon)'},chips:{name:'Frites',c:'var(--chips)'},bar:{name:'Boissons',c:'var(--bar)'}};
+const POSTES={fry:{name:'Friture',c:'var(--fry)'},salmon:{name:'Saumon planche',c:'var(--salmon)'},chips:{name:'Frites',c:'var(--chips)'},bar:{name:'Boissons',c:'var(--bar)'},extra:{name:'Couverts',c:'#5f6b73'}};
 const GROUPC={'Poissons':'var(--fry)','Saumon':'var(--salmon)','Frites':'var(--chips)','Boissons':'var(--bar)','Eco Cup':'var(--cup)','Extras':'#5f6b73'};
 const FISHV=[{k:'formule',label:'Formule',sub:'Avec frites',ic:'combo',chips:true},{k:'seul',label:'Seul',sub:'Sans frites',ic:'fish'}];
 const MIXV=[{k:'formule',label:'Avec frites',sub:'Box + frites',ic:'combo',chips:true},{k:'seul',label:'Sans frites',sub:'Box seule',ic:'box'}];
@@ -471,7 +471,7 @@ const MENU=[
  {g:'Saumon',id:'sal',col:'#f2826a',ic:'salmon',name:'Saumon planche',sub:'Cuit au feu de bois',poste:'salmon',v:SALV},
  {g:'Frites',id:'pf',col:'#d9b21f',ic:'friesS',name:'Petite frite',sub:'Frites maison',poste:'chips',cheddar:true},
  {g:'Frites',id:'gf',col:'#e0901a',ic:'friesL',name:'Grande frite',sub:'Frites maison',poste:'chips',cheddar:true},
- {g:'Extras',id:'couv',col:'#5f6b73',ic:'couv',name:'Couverts en plus',sub:'Couverts supplémentaires',poste:null},
+ {g:'Extras',id:'couv',col:'#5f6b73',ic:'couv',name:'Couverts en plus',sub:'Couverts supplémentaires',poste:'extra'},
  {g:'Boissons',id:'beer',col:'#8c6a12',ic:'beer',name:'Bière Monte Carlo',sub:'MCB · en Eco Cup, consigne incluse',poste:'bar',cup:true,v:BEERV},
  {g:'Boissons',id:'pick-eau',pickOf:'eau',ic:'water',name:'Eaux',sub:'San Benedetto · San Pellegrino',poste:null,col:'#2f7fc1'},
  {g:'Boissons',id:'pick-soda',pickOf:'soda',ic:'can',name:'Sodas',sub:'Coca, Sprite, Orangina…',poste:null,col:'#c4161c'},
@@ -602,7 +602,7 @@ function openItem(m){
   const VR=k=>!!(S.rupt&&S.rupt[m.id+':'+k]);
   const st={variant:m.v?((m.v.find(v=>!VR(v.k))||m.v[0]).k):null,spicy:false,cheddar:false,nosauce:false,nocitron:false,noannette:false,nosalade:false,apart:false,peusauce:false,plussauce:false,tartex:false,addfr:false,sauces:[],qty:1,mix:[],cup:true,note:''};
   const FRP=()=>price(pkey('pf',null))||0;
-  const canNote=!!m.poste&&m.poste!=='bar'&&!m.cup;
+  const canNote=!!m.poste&&m.poste!=='bar'&&m.poste!=='extra'&&!m.cup;
   const food=m.poste==='fry'||m.poste==='salmon'||m.poste==='chips';
   const noLbl=m.poste==='fry'?'Sans sauce tartare':m.poste==='salmon'?'Sans sauce':'';
   const isFC=m.v===FISHV||m.v===MIXV;
@@ -736,7 +736,7 @@ function suggestPager(){const busy=busyPagers();const last=[...S.orders].filter(
   for(let i=0;i<20;i++){s=s%20+1;if(!busy.has(String(s)))return String(s)}return ''}
 function busyPagers(){const now=Date.now();return new Set(S.orders.filter(o=>(o.status==='prep'||o.status==='ready')&&o.pager&&now-o.t<PAGER_FREE_MS).map(o=>String(o.pager)))}
 function openPay(){
-  let total=cartTotal();const prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar');
+  let total=cartTotal();const prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar'&&M(l.id).poste!=='extra');
   if(total<0||(!prep&&total===0)){
     sheet(`<div class="col"><h3>Remboursement</h3><div class="total-row"><span>À rendre au client</span><strong class="num">${eur(Math.abs(total))}</strong></div>
       <p class="hint" style="margin:0">Rendez la somme en espèces au client, puis validez.</p>
@@ -993,7 +993,7 @@ function finish(mode,given,pager,conso){
     if(PRINT_AUTO()&&!cupOnly)setTimeout(()=>printTicket(ao,b),300);
     return;
   }
-  const prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar');
+  const prep=cart.some(l=>M(l.id).poste&&M(l.id).poste!=='bar'&&M(l.id).poste!=='extra');
   if(prep)S.counter++;
   const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:prep?S.counter:null,t:Date.now(),
     lines:cart.map(l=>({...l,u:lineUnit(l),b:0})),total:cartTotal(),pay:mode,given,pager:prep?(pager||''):'',conso:prep?(conso||'place'):'',status:prep?'prep':'done',extra:[],batches:0,doneB:-1};if(prep&&cartNote)o.note=cartNote;cartNote='';
@@ -1012,7 +1012,7 @@ function finish(mode,given,pager,conso){
 
 /* ---------- Tickets ---------- */
 function byPoste(o,batch){
-  const P={fry:[],salmon:[],chips:[],bar:[]};
+  const P={fry:[],salmon:[],chips:[],bar:[],extra:[]};
   const lines=o.lines.filter(l=>batch==null||(l.b||0)===batch);
   lines.forEach(l=>{const m=M(l.id);if(!m||!m.poste)return;const v=vOf(m,l.variant);const sp=(l.spicy?' — SPICY':'')+(l.nosauce?(m.poste==='salmon'?' — SANS SAUCE':' — SANS TARTARE'):'')+(l.nocitron?' — SANS CITRON':'')+(l.noannette?' — SANS ANNETTE':'')+(l.nosalade?' — SANS SALADE':'')+(l.apart?' — SAUCE SEPAREE':'')+(l.peusauce?' — PEU DE SAUCE':'')+(l.plussauce?' — PLUS DE SAUCE':'')+(l.tartex?' — + TARTARE':'')+((l.sauces&&l.sauces.length)?' — + '+l.sauces.map(k=>({bbq:'BARBECUE',samourai:'SAMOURAI'}[k]||k.toUpperCase())).join(' + '):'')+(l.note?' — NOTE : '+esc(l.note).toUpperCase():'');
     const served=batch==null&&o.status==='prep'&&(l.b||0)<=o.doneB, isAdd=(l.b||0)>0;
@@ -1022,6 +1022,7 @@ function byPoste(o,batch){
     else if(m.poste==='fry'){const fc=m.v&&v&&v.chips,nm=KNAME[m.id]?KNAME[m.id][fc?0:1]:esc(m.name.toUpperCase());push('fry',`${l.q}× ${nm}${fc&&l.cheddar?' + CHEDDAR':''}${sp}`)}
     else if(m.poste==='salmon')push('salmon',`${l.q}× ${SALK[l.variant]||'SAUMON'}${sp}`);
     else if(m.poste==='chips')push('chips',`${l.q}× ${esc(m.name)}${l.cheddar?' + CHEDDAR':''}${sp}`);
+    else if(m.poste==='extra')push('extra',`${l.q}× COUVERTS EN PLUS`);
     else push('bar',`${l.q}× ${esc(m.name)}${v?' · '+esc(v.label):''}`);
   });
   return P;
@@ -1421,7 +1422,7 @@ S.stock=S.stock||{};S.fond=S.fond==null?null:S.fond;S.count=S.count||null;S.zNum
 if(S.stockAlert==null)S.stockAlert=10;
 
 /* ---------- STOCK DU JOUR ---------- */
-const STK=()=>MENU.filter(m=>!m.pickOf&&!m.deposit&&m.id!=='cupsell'&&m.poste);
+const STK=()=>MENU.filter(m=>!m.pickOf&&!m.deposit&&m.id!=='cupsell'&&m.poste&&m.poste!=='extra');
 function soldOf(id){let n=0;S.orders.forEach(o=>{if(o.status==='cancel')return;o.lines.forEach(l=>{if(l.id===id)n+=l.q})});return n}
 function inCart(id){return cart.reduce((s,l)=>s+(l.id===id?l.q:0),0)}
 function stockLeft(id,withCart){if(S.rupt&&S.rupt[id])return 0;const st=S.stock[id];if(st==null||st==='')return null;return st-soldOf(id)-(withCart?inCart(id):0)}
