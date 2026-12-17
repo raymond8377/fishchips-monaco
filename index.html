@@ -591,7 +591,9 @@ function printQuote(){if(!cart.length)return toast('Panier vide');
 $('#quote').onclick=printQuote;
 $('#showcli').onclick=showCustomer;$('#showcli').hidden=!SHOWCLI();
 function quickValidate(o){if(!o)return;o.status='done';o.doneAt=Date.now();push({t:'status',id:o.id,status:'done'});save();updateBadge();renderObar();toast(`${pad(o.n)} validée${o.pager?' · bipeur '+o.pager+' libre':''}`)}
-$('#catalog').onclick=e=>{const qv=e.target.closest('[data-qv]');if(qv)return quickValidate(S.orders.find(x=>x.id===qv.dataset.qv));if(e.target.closest('[data-reset]'))return closeDay();if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);if(m&&m.pickOf)return openPick(m);
+function findOrder(){const v=prompt('Numéro de commande à chercher :');if(v==null)return;const n=parseInt(String(v).replace(/\D/g,''),10);if(!n)return;
+  const o=S.orders.filter(x=>x.n===n).pop();if(o)openOrder(o.id);else toast('Commande '+pad(n)+' introuvable (journée clôturée ?)')}
+$('#catalog').onclick=e=>{if(e.target.closest('[data-find]'))return findOrder();const qv=e.target.closest('[data-qv]');if(qv)return quickValidate(S.orders.find(x=>x.id===qv.dataset.qv));if(e.target.closest('[data-reset]'))return closeDay();if(e.target.closest('[data-clear]')){const n=S.orders.filter(o=>o.status==='done'&&!o.hidden).length;S.orders.forEach(o=>{if(o.status==='done')o.hidden=true});save();renderObar();return toast(`${n} commande${n>1?'s':''} remise${n>1?'s':''} retirée${n>1?'s':''} de la liste`)}const on=e.target.closest('[data-on]');if(on)return openOrder(on.dataset.on);const b=e.target.closest('.item');if(!b)return;const m=M(b.dataset.id);if(m&&m.pickOf)return openPick(m);
   if(m.deposit)return addLine(m,{},1);
   if(m.v||m.spicy||m.cheddar||m.cup||m.mix)return openItem(m);
   if(price(m.id)==null)return toast('Prix à définir dans Bilan › Tarifs');
@@ -708,7 +710,7 @@ function renderObar(){
   const list=S.orders.filter(o=>o.n&&o.status!=='cancel'&&!o.hidden&&!(o.status==='done'&&now-(o.doneAt||o.t)>3*60e3)).slice().reverse().slice(0,40);
   const nDone=list.filter(o=>o.status==='done').length;
   $('#obar').innerHTML=list.length?`<span class="lbl">Commandes</span>`+(nDone?`<button class="onum" data-clear style="color:#c62828"><b>✕</b><small>Effacer remises</small></button>`:'')+list.map(o=>`<span class="ochip"><button class="onum ${o.status}" data-on="${o.id}"><b>${pad(o.n)}</b><small>${o.pager?'Bip '+esc(o.pager):ST[o.status]}</small></button>${o.status==='prep'||o.status==='ready'?`<button class="qv" data-qv="${o.id}" aria-label="Valider ${pad(o.n)}">✓</button>`:''}</span>`).join(''):'';
-  $('#obar').insertAdjacentHTML('beforeend',`<button class="onum" data-reset style="margin-left:auto;color:#c62828"><b>↺</b><small>Remise à zéro</small></button>`);
+  $('#obar').insertAdjacentHTML('beforeend',`<button class="onum" data-find><b>🔎</b><small>Chercher</small></button><button class="onum" data-reset style="margin-left:auto;color:#c62828"><b>↺</b><small>Remise à zéro</small></button>`);
 }
 function openOrder(id){
   const o=S.orders.find(x=>x.id===id);if(!o)return;
