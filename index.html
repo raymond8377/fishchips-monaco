@@ -656,11 +656,11 @@ function openItem(m){
 }
 
 /* ---------- Panier ---------- */
-/* TVA (taux Monaco = France) : nourriture 10 %, bière / Eco Cup vendu 20 %,
-   eaux et sodas 10 % sur place / 5,5 % à emporter, consigne Eco Cup hors TVA.
+/* TVA (taux Monaco = France) : nourriture 10 %, bière 20 %,
+   eaux et sodas 10 % sur place / 5,5 % à emporter, Eco Cup (consigne et vente) hors TVA.
    La réduction éventuelle est répartie au prorata sur les articles. */
-function vatRate(l,conso){if(l.id==='cupin'||l.id==='cupout'||l.id==='remise')return null;const m=M(l.id)||{};
-  if(l.id==='beer'||l.id==='cupsell')return 20;if(m.poste==='bar'||l.id==='eau'||l.id==='soda')return conso==='emporter'?5.5:10;return 10}
+function vatRate(l,conso){if(l.id==='cupin'||l.id==='cupout'||l.id==='cupsell'||l.id==='remise')return null;const m=M(l.id)||{};
+  if(l.id==='beer')return 20;if(m.poste==='bar'||l.id==='eau'||l.id==='soda')return conso==='emporter'?5.5:10;return 10}
 function vatBreak(o){const conso=o.conso||'place',by={};let pos=0,rem=0;
   o.lines.forEach(l=>{const v=l.u*l.q;if(l.id==='remise'){rem+=-v;return}const r=vatRate(l,conso);if(r==null)return;by[r]=(by[r]||0)+v;pos+=v});
   return Object.keys(by).map(Number).sort((a,b)=>a-b).map(r=>{const ttc=Math.round((by[r]-(pos?rem*by[r]/pos:0))*100)/100,ht=Math.round(ttc/(1+r/100)*100)/100;return {r,ttc,ht,tva:Math.round((ttc-ht)*100)/100}}).filter(x=>x.ttc>0)}
@@ -1096,6 +1096,11 @@ function stats(){
 }
 function tarifRows(){const r=[];MENU.forEach(m=>{if(m.deposit||m.pickOf)return;if(m.v)m.v.forEach(v=>r.push([pkey(m.id,v.k),m.name+' · '+v.label+(m.cup?' (hors consigne)':'')]));else r.push([m.id,m.cup?m.name+' (hors consigne)':m.name])});
   r.push(['spicy','Supplément spicy'],['cheddar','Supplément cheddar'],['tartex','Supplément sauce tartare'],['cup','Consigne Eco Cup']);return r}
+function vatDay(list){const by={};list.forEach(o=>vatBreak(o).forEach(x=>{const b=by[x.r]=by[x.r]||{r:x.r,ttc:0,ht:0,tva:0};b.ttc+=x.ttc;b.ht+=x.ht;b.tva+=x.tva}));
+  return Object.values(by).sort((a,b)=>a.r-b.r).map(b=>({r:b.r,ttc:Math.round(b.ttc*100)/100,ht:Math.round(b.ht*100)/100,tva:Math.round(b.tva*100)/100}))}
+function shareVat(){const v=vatDay(stats().ok),T=k=>v.reduce((s,x)=>s+x[k],0);
+  const txt=`TVA - Fish & Chips Monaco - ${new Date().toLocaleDateString('fr-FR')}\n(Eco Cup exclus)\n\n`+v.map(x=>`TVA ${vatLbl(x.r)} : HT ${eur(x.ht)} | TVA ${eur(x.tva)} | TTC ${eur(x.ttc)}`).join('\n')+`\n\nTOTAL : HT ${eur(T('ht'))} | TVA ${eur(T('tva'))} | TTC ${eur(T('ttc'))}`;
+  if(navigator.share)navigator.share({title:'TVA du jour',text:txt}).catch(()=>{});else{try{navigator.clipboard.writeText(txt);toast('Copié')}catch(e){alert(txt)}}}
 function renderBilan(){
   const s=stats(),cupP=price('cup');
   const d=new Date(S.dayStart).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
@@ -1127,6 +1132,10 @@ function renderBilan(){
          <tr><td><b>Cups partis avec les clients</b></td><td class="r"><b>${s.cupIn-s.cupOut}</b></td><td class="r"><b>${eur((s.cupIn-s.cupOut)*cupP)}</b></td></tr>
        </tbody></table>
        <p class="hint">Le dernier montant est la consigne qui reste en caisse : c'est ce que les Eco Cup non rendus vous ont rapporté.</p></div>
+     <div class="panel"><h3>TVA des ventes (hors Eco Cup)</h3>${(()=>{const v=vatDay(s.ok),T=k=>v.reduce((a,x)=>a+x[k],0);return v.length?`<div style="overflow-x:auto"><table><thead><tr><th>Taux</th><th class="r">HT</th><th class="r">TVA</th><th class="r">TTC</th></tr></thead><tbody>
+       ${v.map(x=>`<tr><td>${vatLbl(x.r)}</td><td class="r">${eur(x.ht)}</td><td class="r">${eur(x.tva)}</td><td class="r">${eur(x.ttc)}</td></tr>`).join('')}
+       <tr><td><b>Total</b></td><td class="r"><b>${eur(T('ht'))}</b></td><td class="r"><b>${eur(T('tva'))}</b></td><td class="r"><b>${eur(T('ttc'))}</b></td></tr></tbody></table></div>
+       <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="shareVat()">📤 Envoyer la TVA</button>`:'<div class="empty">Pas encore de vente.</div>'})()}</div>
      <div class="panel"><h3>Ventes par article</h3>${s.rows.length?`<div style="overflow-x:auto"><table><thead><tr><th>Article</th><th class="r">Qté</th><th class="r">Montant</th></tr></thead><tbody>
        ${s.rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.q}</td><td class="r">${eur(v.v)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Pas encore de vente.</div>'}</div>
      <div class="panel"><h3>Historique</h3>${S.orders.length?S.orders.slice().reverse().map(o=>`<div class="hist-row ${o.status==='cancel'?'cx':''}">
