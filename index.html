@@ -657,10 +657,10 @@ function openItem(m){
 
 /* ---------- Panier ---------- */
 /* TVA (taux Monaco = France) : nourriture 10 %, bière 20 %,
-   eaux et sodas 10 % sur place / 5,5 % à emporter, Eco Cup (consigne et vente) hors TVA.
+   eaux et sodas 10 % (TVA restauration, sur place et à emporter), Eco Cup (consigne et vente) hors TVA.
    La réduction éventuelle est répartie au prorata sur les articles. */
 function vatRate(l,conso){if(l.id==='cupin'||l.id==='cupout'||l.id==='cupsell'||l.id==='remise')return null;const m=M(l.id)||{};
-  if(l.id==='beer')return 20;if(m.poste==='bar'||l.id==='eau'||l.id==='soda')return conso==='emporter'?5.5:10;return 10}
+  if(l.id==='beer')return 20;return 10}
 function vatBreak(o){const conso=o.conso||'place',by={};let pos=0,rem=0;
   o.lines.forEach(l=>{const v=l.u*l.q;if(l.id==='remise'){rem+=-v;return}const r=vatRate(l,conso);if(r==null)return;by[r]=(by[r]||0)+v;pos+=v});
   return Object.keys(by).map(Number).sort((a,b)=>a-b).map(r=>{const ttc=Math.round((by[r]-(pos?rem*by[r]/pos:0))*100)/100,ht=Math.round(ttc/(1+r/100)*100)/100;return {r,ttc,ht,tva:Math.round((ttc-ht)*100)/100}}).filter(x=>x.ttc>0)}
