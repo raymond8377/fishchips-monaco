@@ -656,6 +656,15 @@ function openItem(m){
 }
 
 /* ---------- Panier ---------- */
+/* TVA (taux Monaco = France) : nourriture 10 %, bière / Eco Cup vendu 20 %,
+   eaux et sodas 10 % sur place / 5,5 % à emporter, consigne Eco Cup hors TVA.
+   La réduction éventuelle est répartie au prorata sur les articles. */
+function vatRate(l,conso){if(l.id==='cupin'||l.id==='cupout'||l.id==='remise')return null;const m=M(l.id)||{};
+  if(l.id==='beer'||l.id==='cupsell')return 20;if(m.poste==='bar'||l.id==='eau'||l.id==='soda')return conso==='emporter'?5.5:10;return 10}
+function vatBreak(o){const conso=o.conso||'place',by={};let pos=0,rem=0;
+  o.lines.forEach(l=>{const v=l.u*l.q;if(l.id==='remise'){rem+=-v;return}const r=vatRate(l,conso);if(r==null)return;by[r]=(by[r]||0)+v;pos+=v});
+  return Object.keys(by).map(Number).sort((a,b)=>a-b).map(r=>{const ttc=Math.round((by[r]-(pos?rem*by[r]/pos:0))*100)/100,ht=Math.round(ttc/(1+r/100)*100)/100;return {r,ttc,ht,tva:Math.round((ttc-ht)*100)/100}}).filter(x=>x.ttc>0)}
+const vatLbl=r=>String(r).replace('.',',')+' %';
 function lineUnit(l){if(l.id==='remise')return -(l.amt||0);const m=M(l.id);if(m.deposit)return m.deposit*price('cup');
   return price(pkey(l.id,l.variant))+(l.spicy?price('spicy'):0)+(l.cheddar?price('cheddar'):0)+(l.tartex?(price('tartex')||0):0)}
 function lineLabel(l){const m=M(l.id);const v=vOf(m,l.variant);return m.name+(v?' · '+v.label:'')}
@@ -850,6 +859,7 @@ function escposTicket(o,batch){
   line();C(27,97,0);
   o.lines.forEach(l=>{row(`${l.q}x ${lineLabel(l)}`,peur(l.u*l.q));const op=lineOpts(l);if(op){T('   '+op);NL()}});
   line();C(27,69,1);C(29,33,1);row('TOTAL TTC'.padEnd(10),peur(oTotal(o)));C(29,33,0);C(27,69,0);
+  {const vb=vatBreak(o);if(vb.length){T('Taux      HT        TVA       TTC');NL();vb.forEach(x=>{T(('TVA '+vatLbl(x.r)).padEnd(10)+peur(x.ht).padEnd(10)+peur(x.tva).padEnd(10)+peur(x.ttc));NL()})}}
   if(o.quote){}else if(o.total<0)row('Rendu en especes',peur(-o.total));
   else{row(o.pay==='cb'?'Paye par carte':'Especes recues',o.pay==='cb'?'':peur(o.given));if(o.pay==='cash'&&o.given>o.total){C(27,69,1);C(29,33,17);T('RENDU '+peur(o.given-o.total));NL();C(29,33,0);C(27,69,0)}}
   line();C(27,97,1);
@@ -874,6 +884,7 @@ function htmlTicket(o,batch){
   h+=hr;
   o.lines.forEach(l=>{const op=lineOpts(l);h+=row(`${l.q}× ${esc(lineLabel(l))}${op?`<br><span style="font-size:20px">${esc(op)}</span>`:''}`,esc(eur(l.u*l.q)))});
   h+=hr+row('<b>TOTAL TTC</b>',`<b>${esc(eur(oTotal(o)))}</b>`,'font-size:32px');
+  vatBreak(o).forEach(x=>{h+=row(`TVA ${vatLbl(x.r)} · HT ${esc(eur(x.ht))}`,esc(eur(x.tva)),'font-size:20px')});
   if(o.total<0)h+=row('Rendu en espèces',esc(eur(-o.total)));
   else{h+=row(o.pay==='cb'?'Payé par carte':'Espèces reçues',o.pay==='cb'?'':esc(eur(o.given)));if(o.pay==='cash'&&o.given>o.total)h+=row('Rendu',esc(eur(o.given-o.total)))}
   h+=hr+`<div style="text-align:center;font-size:21px">`;
@@ -903,6 +914,7 @@ function imgTicket(o,batch){
   hr();
   o.lines.forEach(l=>{row(`${l.q}× ${lineLabel(l)}`,eur(l.u*l.q),26);const op=lineOpts(l);if(op)row('   '+op,'',21)});
   hr();row('TOTAL TTC',eur(oTotal(o)),36,true);
+  vatBreak(o).forEach(x=>row(`TVA ${vatLbl(x.r)} · HT ${eur(x.ht)}`,eur(x.tva),21));
   if(o.quote){}else if(o.total<0)row('Rendu en espèces',eur(-o.total),24);
   else{row(o.pay==='cb'?'Payé par carte':'Espèces reçues',o.pay==='cb'?'':eur(o.given),24);if(o.pay==='cash'&&o.given>o.total)row('Rendu',eur(o.given-o.total),24)}
   hr();
@@ -1046,7 +1058,7 @@ function clientTicket(o,batch){
   const hasCup=o.lines.some(l=>l.id==='cupin');
   return `<div class="ticket"><h4>${o.isAdd?'Ticket client · Ajout':'Ticket client'}</h4>${top}<hr>
   ${o.lines.map(l=>`<div class="tl"><span>${l.q}× ${esc(lineLabel(l))}${lineOpts(l)?' · '+esc(lineOpts(l)):''}</span><span class="num">${eur(l.u*l.q)}</span></div>`).join('')}
-  <hr><div class="tl"><b>Total TTC</b><b class="num">${eur(oTotal(o))}</b></div>${o.extra.length?`<div class="tl"><span>dont ${o.extra.length} ajout${o.extra.length>1?'s':''}</span><span class="num">${eur(oTotal(o)-o.total)}</span></div>`:payLine}
+  <hr><div class="tl"><b>Total TTC</b><b class="num">${eur(oTotal(o))}</b></div>${vatBreak(o).map(x=>`<div class="tl" style="font-size:12px;opacity:.75"><span>TVA ${vatLbl(x.r)} · HT ${eur(x.ht)}</span><span class="num">${eur(x.tva)}</span></div>`).join('')}${o.extra.length?`<div class="tl"><span>dont ${o.extra.length} ajout${o.extra.length>1?'s':''}</span><span class="num">${eur(oTotal(o)-o.total)}</span></div>`:payLine}
   <hr><div style="text-align:center;font-size:13px">${hasCup?`Consigne Eco Cup : ${eur(price('cup'))} par verre, incluse dans le prix.<br>Rapportez votre Eco Cup, on vous rend ${eur(price('cup'))}.<br>`:''}${o.n?(o.pager?'Votre bipeur sonne quand c’est prêt.':'Gardez ce numéro, on vous appelle !'):'Merci et à bientôt !'}<br>Fish &amp; Chips Monaco · Merci</div></div>`}
 
 /* ---------- Cuisine ---------- */
